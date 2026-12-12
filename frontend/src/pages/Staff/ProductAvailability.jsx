@@ -93,8 +93,8 @@ export default function ProductAvailability() {
 
   if (error) {
     return (
-      <div className="m-6 p-6 rounded-3xl bg-rose-950/40 border border-rose-800/60 text-center space-y-3">
-        <p className="text-sm text-rose-200">{error}</p>
+      <div className="m-6 p-6 rounded-3xl bg-rose-50 border border-rose-200 text-center space-y-3">
+        <p className="text-sm text-rose-800">{error}</p>
         <button type="button" onClick={load} className="px-4 py-2.5 rounded-2xl text-sm font-semibold bg-muted hover:bg-line transition">
           Tekrar Dene
         </button>

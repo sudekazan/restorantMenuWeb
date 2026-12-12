@@ -5,6 +5,8 @@ import { orderLimiter, publicLimiter, waiterCallLimiter } from '../middlewares/r
 import { qrTokenParam } from '../validators/common.js';
 import {
   customerOrderSchema,
+  iyzicoCallbackBody,
+  iyzicoCallbackQuery,
   iyzicoInitSchema,
   qrPaymentParam,
   waiterCallCreateSchema,
@@ -30,7 +32,8 @@ router.post(
   pub.initIyzicoPayment
 );
 router.get('/t/:qrToken/payments/:paymentId', validate({ params: qrPaymentParam }), pub.getPaymentStatus);
-router.post('/payments/iyzico/callback', pub.iyzicoCallback);
-router.get('/payments/iyzico/callback', pub.iyzicoCallback);
+const callback = validate({ body: iyzicoCallbackBody, query: iyzicoCallbackQuery });
+router.post('/payments/iyzico/callback', callback, pub.iyzicoCallback);
+router.get('/payments/iyzico/callback', callback, pub.iyzicoCallback);
 
 export default router;

@@ -171,7 +171,7 @@ export default function TableSessionDrawer({ tableId, onClose }) {
               <section className="space-y-2">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-ink-faint">Bekleyen çağrılar</h3>
                 {tableCalls.map((call) => (
-                  <div key={call._id} className="flex items-center gap-3 rounded-2xl border border-amber-700/50 bg-amber-950/40 px-3 py-2">
+                  <div key={call._id} className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-ink">{CALL_TYPE_LABELS[call.type]}</p>
                       <p className="text-xs text-ink-soft truncate">

@@ -91,7 +91,7 @@ export default function OrderCard({
       </ul>
 
       {order.customerNote && (
-        <p className="mt-3 flex gap-2 text-xs text-amber-200 bg-amber-500/10 border border-amber-500/20 rounded-xl px-2.5 py-2">
+        <p className="mt-3 flex gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-2">
           <MessageSquareText className="w-3.5 h-3.5 shrink-0 mt-0.5" />
           <span>{order.customerNote}</span>
         </p>

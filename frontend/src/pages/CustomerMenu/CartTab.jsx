@@ -39,7 +39,7 @@ export default function CartTab({
   return (
     <div className="px-4 pt-4 pb-28 space-y-6">
       {/* BÖLÜM 1: SEPETTEKİ YENİ ÜRÜNLER */}
-      <section className="bg-card rounded-3xl border border-line/80 p-5 shadow-xs space-y-4">
+      <section className="bg-card rounded-3xl border border-line/80 p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center">
@@ -210,7 +210,7 @@ export default function CartTab({
               return (
                 <div
                   key={order._id}
-                  className="bg-card rounded-3xl border border-line/80 p-4 shadow-xs space-y-3"
+                  className="bg-card rounded-3xl border border-line/80 p-4 space-y-3"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">

@@ -54,7 +54,7 @@ export default function MenuTab({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Menüde yemek, içecek veya içerik ara..."
-            className="w-full bg-card border border-line/90 rounded-2xl pl-10 pr-10 py-3 text-sm text-ink placeholder:text-ink-faint shadow-xs focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 transition"
+            className="w-full bg-card border border-line/90 rounded-2xl pl-10 pr-10 py-3 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 transition"
           />
           {search && (
             <button
@@ -194,7 +194,7 @@ export default function MenuTab({
                             className={`inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-2xl transition ${
                               unavailable
                                 ? 'bg-line text-ink-faint'
-                                : 'bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white shadow-xs'
+                                : 'bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white'
                             }`}
                           >
                             <Plus className="w-4 h-4" />

@@ -58,10 +58,13 @@ export default function PaymentTab({
   const [loadingCheckout, setLoadingCheckout] = useState(false);
   const [checkoutData, setCheckoutData] = useState(null);
 
-  // Ödenecek ana tutar (kuruş)
+  // Ödenecek ana tutar (kuruş). 1/2 ve 1/3 toplam hesap üzerinden bölünür; böylece ilk kişi
+  // ödedikten sonra pay küçülmez. Yukarı yuvarlanır ki son kişiye 1 kuruş artmasın.
+  // Pay en az 1 TL'dir ama hiçbir zaman kalan tutarı aşmaz.
+  const share = (parts) => Math.min(remaining, Math.max(100, Math.ceil(totalAmount / parts)));
   let payAmount = remaining;
-  if (splitMode === 'half') payAmount = Math.max(100, Math.round(remaining / 2));
-  else if (splitMode === 'third') payAmount = Math.max(100, Math.round(remaining / 3));
+  if (splitMode === 'half') payAmount = share(2);
+  else if (splitMode === 'third') payAmount = share(3);
   else if (splitMode === 'custom') {
     const parsed = Math.round(Number(String(customTl).replace(',', '.')) * 100);
     payAmount = Number.isFinite(parsed) && parsed > 0 ? Math.min(remaining, parsed) : 0;
@@ -141,7 +144,7 @@ export default function PaymentTab({
 
       {/* Kalan Tutar Varsa Ödeme Seçenekleri */}
       {remaining > 0 && (
-        <div className="bg-card rounded-3xl border border-line/80 p-5 shadow-xs space-y-5">
+        <div className="bg-card rounded-3xl border border-line/80 p-5 space-y-5">
           {/* Hesabı Böl / Tutar Seçimi */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
@@ -165,7 +168,7 @@ export default function PaymentTab({
                   onClick={() => setSplitMode(opt.id)}
                   className={`py-2.5 px-2 rounded-2xl text-xs font-bold border transition ${
                     splitMode === opt.id
-                      ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+                      ? 'bg-brand-600 text-white border-brand-600'
                       : 'bg-app text-ink-soft border-line hover:border-ink-faint/50'
                   }`}
                 >
@@ -295,7 +298,7 @@ export default function PaymentTab({
 
       {/* İyzico Checkout Form Modal */}
       {checkoutData && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4">
           <div className="w-full max-w-lg bg-card rounded-t-[2rem] sm:rounded-[2rem] max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
             <div className="flex items-center justify-between px-5 py-4 border-b border-line">
               <div>

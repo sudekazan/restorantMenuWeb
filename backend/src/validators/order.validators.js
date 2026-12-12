@@ -72,4 +72,15 @@ export const qrPaymentParam = z.object({
   paymentId: objectId,
 });
 
+/*
+ * İyzico ödeme dönüşü (POST gövdesi ya da GET sorgusu). token yalnızca kısa bir metin olabilir:
+ * JSON gövdeyle gelen {"$ne": null} gibi sorgu operatörleri rastgele bir ödemeyi buldurmasın.
+ */
+const iyzicoCallbackFields = {
+  token: z.string().max(100).optional(),
+  mockStatus: z.enum(['success', 'failure']).optional(),
+};
+export const iyzicoCallbackBody = z.object(iyzicoCallbackFields);
+export const iyzicoCallbackQuery = z.object({ ...iyzicoCallbackFields, format: z.string().optional() });
+
 export const closeSessionSchema = z.object({ force: z.boolean().optional() });

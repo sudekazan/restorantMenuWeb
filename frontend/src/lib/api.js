@@ -87,13 +87,11 @@ export const publicApi = {
   callWaiter: (qrToken, payload) => apiFetch(`/public/t/${qrToken}/waiter-calls`, { method: 'POST', body: payload }),
   initIyzico: (qrToken, payload) =>
     apiFetch(`/public/t/${qrToken}/payments/iyzico/initialize`, { method: 'POST', body: payload }),
-  getPaymentStatus: (qrToken, paymentId) => apiFetch(`/public/t/${qrToken}/payments/${paymentId}`),
 };
 
 /* ---------- KİMLİK DOĞRULAMA API ---------- */
 export const authApi = {
   login: ({ email, password }) => apiFetch('/auth/login', { method: 'POST', body: { email, password } }),
-  register: (payload) => apiFetch('/auth/register', { method: 'POST', body: payload }),
   me: () => apiFetch('/auth/me', { auth: true }),
   changePassword: ({ currentPassword, newPassword }) =>
     apiFetch('/auth/me/password', { method: 'PATCH', body: { currentPassword, newPassword }, auth: true }),
@@ -153,7 +151,6 @@ export const adminApi = {
   // Ürünler
   listProducts: ({ category, search, includeInactive } = {}) =>
     apiFetch(`/admin/products${toQuery({ category, search, includeInactive })}`, { auth: true }),
-  getProduct: (id) => apiFetch(`/admin/products/${id}`, { auth: true }),
   createProduct: (payload) => apiFetch('/admin/products', { method: 'POST', body: payload, auth: true }),
   updateProduct: (id, payload) => apiFetch(`/admin/products/${id}`, { method: 'PATCH', body: payload, auth: true }),
   deleteProduct: (id) => apiFetch(`/admin/products/${id}`, { method: 'DELETE', auth: true }),
@@ -166,7 +163,6 @@ export const adminApi = {
 
   // Masalar & QR
   listTables: () => apiFetch('/admin/tables', { auth: true }),
-  getTable: (id) => apiFetch(`/admin/tables/${id}`, { auth: true }),
   createTable: (payload) => apiFetch('/admin/tables', { method: 'POST', body: payload, auth: true }),
   bulkCreateTables: ({ from, to, area, capacity }) =>
     apiFetch('/admin/tables/bulk', { method: 'POST', body: { from, to, area, capacity }, auth: true }),

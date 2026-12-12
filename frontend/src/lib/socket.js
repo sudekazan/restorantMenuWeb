@@ -2,6 +2,9 @@ import { io } from 'socket.io-client';
 
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || undefined;
 
+// reconnectionAttempts bilerek verilmiyor (varsayılanı sınırsız). Sınır dolunca socket.io-client
+// denemeyi bırakıyor ama socket.active true kaldığı için ekran bağlantının öldüğünü anlayamıyordu.
+
 /**
  * Müşteri (QR) ekranı için Socket.IO bağlantısı oluşturur.
  */
@@ -10,7 +13,6 @@ export function createCustomerSocket({ qrToken, sessionKey }) {
     auth: { qrToken, ...(sessionKey && { sessionKey }) },
     transports: ['websocket', 'polling'],
     reconnection: true,
-    reconnectionAttempts: 15,
     reconnectionDelay: 1000,
   });
 }
@@ -23,9 +25,38 @@ export function createStaffSocket(token) {
     auth: { token },
     transports: ['websocket', 'polling'],
     reconnection: true,
-    reconnectionAttempts: 20,
     reconnectionDelay: 1000,
   });
+}
+
+/**
+ * Sekme yeniden öne gelince ya da internet geri gelince kopuk bağlantıyı beklemeden yeniden kurar.
+ * Socket bağlıyken sekme öne gelirse yalnızca `onVisible` çağrılır (ör. veriyi tazelemek için);
+ * kopuksa yeniden bağlanınca socket'in kendi `connect` olayı çalışır.
+ * Dinleyicileri kaldıran bir fonksiyon döndürür.
+ */
+export function reconnectOnResume(socket, { onVisible } = {}) {
+  const reconnect = () => {
+    // disconnect() bekleyen deneme zamanlayıcısını iptal eder; sunucu reddettiği için duran
+    // socket'i de sıfırlar. Ardından connect() hemen yeni bir deneme başlatır.
+    socket.disconnect();
+    socket.connect();
+  };
+  const handleOnline = () => {
+    if (!socket.connected) reconnect();
+  };
+  const handleVisibility = () => {
+    if (document.visibilityState !== 'visible') return;
+    if (socket.connected) onVisible?.();
+    else reconnect();
+  };
+
+  window.addEventListener('online', handleOnline);
+  document.addEventListener('visibilitychange', handleVisibility);
+  return () => {
+    window.removeEventListener('online', handleOnline);
+    document.removeEventListener('visibilitychange', handleVisibility);
+  };
 }
 
 /** Socket.IO ack callback'ini Promise'e dönüştürür. */

@@ -110,7 +110,7 @@ export default function WaiterTab({ activeCall, sendingCall, onTriggerCall }) {
                   <p className="text-base font-extrabold">{item.title}</p>
                   <p className="text-xs opacity-85 leading-snug">{item.subtitle}</p>
                 </div>
-                <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
                   <Icon className="w-6 h-6" />
                 </div>
               </button>
@@ -122,7 +122,7 @@ export default function WaiterTab({ activeCall, sendingCall, onTriggerCall }) {
       {/* Özel Not ile Garson Çağırma */}
       <form
         onSubmit={handleCustomCall}
-        className="bg-card rounded-3xl border border-line/80 p-5 shadow-xs space-y-3"
+        className="bg-card rounded-3xl border border-line/80 p-5 space-y-3"
       >
         <div className="flex items-center gap-2">
           <MessageSquarePlus className="w-4 h-4 text-brand-600" />

@@ -8,10 +8,6 @@ export function setIO(instance) {
   io = instance;
 }
 
-export function getIO() {
-  return io;
-}
-
 export const ROOMS = Object.freeze({
   staff: (restaurantId) => `staff:${restaurantId}`,               // Tüm personel/mutfak/kasa ekranları
   role: (restaurantId, role) => `role:${restaurantId}:${role}`,   // Rol bazlı alt oda (waiter, kitchen, cashier)
@@ -37,24 +33,9 @@ export function emitToStaff(restaurantId, event, payload) {
   io.to(ROOMS.staff(restaurantId.toString())).emit(event, payload);
 }
 
-export function emitToRole(restaurantId, role, event, payload) {
-  if (!io || !restaurantId || !role) return;
-  io.to(ROOMS.role(restaurantId.toString(), role)).emit(event, payload);
-}
-
 export function emitToPublicMenu(restaurantId, event, payload) {
   if (!io || !restaurantId) return;
   io.to(ROOMS.publicMenu(restaurantId.toString())).emit(event, payload);
-}
-
-export function emitToTable(tableId, event, payload) {
-  if (!io || !tableId) return;
-  io.to(ROOMS.table(tableId.toString())).emit(event, payload);
-}
-
-export function emitToSession(sessionKey, event, payload) {
-  if (!io || !sessionKey) return;
-  io.to(ROOMS.session(sessionKey)).emit(event, payload);
 }
 
 /**

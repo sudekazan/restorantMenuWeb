@@ -11,7 +11,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { publicApi } from '../../lib/api.js';
-import { createCustomerSocket, emitWithAck } from '../../lib/socket.js';
+import { createCustomerSocket, emitWithAck, reconnectOnResume } from '../../lib/socket.js';
 import { formatKurus, ORDER_STATUS_META } from '../../lib/format.js';
 import { useToast } from '../../components/ui/ToastProvider.jsx';
 import MenuTab from './MenuTab.jsx';
@@ -144,13 +144,19 @@ export default function CustomerApp() {
       sessionKey: session?.sessionKey,
     });
     socketRef.current = socket;
+    let hasConnected = false;
 
     socket.on('connect', () => {
       setSocketConnected(true);
       socket.emit('table:join', { qrToken, sessionKey: session?.sessionKey });
+      // Kopukluk sırasında kaçan sipariş/ödeme güncellemelerini telafi et (ilk bağlantıda veri zaten yüklü)
+      if (hasConnected) fetchSessionDetails();
+      hasConnected = true;
     });
 
     socket.on('disconnect', () => setSocketConnected(false));
+    // Sekme öne gelince: bağlantı kopuksa beklemeden yeniden bağlan, bağlıysa adisyonu tazele
+    const stopResume = reconnectOnResume(socket, { onVisible: fetchSessionDetails });
 
     socket.on('order:new', (newOrder) => {
       setOrders((prev) => {
@@ -243,6 +249,7 @@ export default function CustomerApp() {
     });
 
     return () => {
+      stopResume();
       socket.disconnect();
       socketRef.current = null;
     };

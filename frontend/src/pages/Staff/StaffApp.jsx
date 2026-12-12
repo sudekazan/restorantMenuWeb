@@ -4,7 +4,7 @@ import { ChefHat, LayoutGrid, LogOut, PackageCheck, Volume2, VolumeX, Wifi, Wifi
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../components/ui/ToastProvider.jsx';
 import { authApi, staffApi } from '../../lib/api.js';
-import { createStaffSocket, emitWithAck } from '../../lib/socket.js';
+import { createStaffSocket, emitWithAck, reconnectOnResume } from '../../lib/socket.js';
 import { CALL_TYPE_LABELS, PAYMENT_METHOD_LABELS, ROLE_LABELS, formatKurus, tableLabel } from '../../lib/format.js';
 import { useNotificationSound } from '../../hooks/useNotificationSound.js';
 import { StaffContext } from './StaffContext.js';
@@ -120,6 +120,8 @@ export default function StaffApp() {
       hasConnected = true;
     });
     s.on('disconnect', () => setConnected(false));
+    // Sekme öne gelince ya da internet geri gelince beklemeden yeniden bağlan (connect olayı veriyi yeniler)
+    const stopResume = reconnectOnResume(s);
     s.on('connect_error', () => {
       setConnected(false);
       // Sunucu bağlantıyı middleware'de reddettiyse socket kendi kendine yeniden denemez
@@ -219,6 +221,7 @@ export default function StaffApp() {
 
     return () => {
       clearTimeout(retryTimer);
+      stopResume();
       s.removeAllListeners();
       s.disconnect();
       socketRef.current = null;
@@ -387,8 +390,8 @@ export default function StaffApp() {
 
         <main className="flex-1 min-h-0 flex flex-col">
           {loadError ? (
-            <div className="m-6 p-6 rounded-3xl bg-rose-950/40 border border-rose-800/60 text-center space-y-3">
-              <p className="text-sm text-rose-200">{loadError}</p>
+            <div className="m-6 p-6 rounded-3xl bg-rose-50 border border-rose-200 text-center space-y-3">
+              <p className="text-sm text-rose-800">{loadError}</p>
               <button
                 type="button"
                 onClick={() => {

@@ -117,11 +117,14 @@ export async function initIyzicoPayment(req, res) {
 
 /** POST & GET /public/payments/iyzico/callback */
 export async function iyzicoCallback(req, res) {
-  const token = req.body?.token || req.query?.token;
-  const mockStatus = req.body?.mockStatus || req.query?.mockStatus;
-  const result = await completeIyzicoCallback({ token, mockStatus });
+  // Değerler route'taki zod doğrulamasından geçmiş olarak gelir (token yalnızca metin).
+  const { body, query } = req.validated;
+  const result = await completeIyzicoCallback({
+    token: body.token || query.token,
+    mockStatus: body.mockStatus || query.mockStatus,
+  });
 
-  if (req.query?.format === 'json') {
+  if (query.format === 'json') {
     return ok(res, {
       status: result.status,
       paymentId: result.payment._id,
