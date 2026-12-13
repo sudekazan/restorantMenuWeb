@@ -51,6 +51,12 @@ export const restaurantIyzicoSchema = z.object({
   subMerchantKey: z.string().trim().max(120).optional(),
 });
 
+export const REPORT_MAX_DAYS = 366;
+const dayIndex = (key) => Date.UTC(...key.split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0))) / 86_400_000;
+
 export const reportQuery = z
   .object({ from: dateKey.optional(), to: dateKey.optional() })
-  .refine((v) => !v.from || !v.to || v.from <= v.to, { message: '"from", "to" tarihinden sonra olamaz.' });
+  .refine((v) => !v.from || !v.to || v.from <= v.to, { message: '"from", "to" tarihinden sonra olamaz.' })
+  .refine((v) => !v.from || !v.to || dayIndex(v.to) - dayIndex(v.from) + 1 <= REPORT_MAX_DAYS, {
+    message: `Rapor aralığı en fazla ${REPORT_MAX_DAYS} gün olabilir.`,
+  });

@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Inbox, Loader2 } from 'lucide-react';
 import { KANBAN_COLUMNS, ORDER_STATUS_META } from '../../lib/format.js';
 import { useNow } from '../../hooks/useNow.js';
-import { positionBetween, sortByPosition, useStaff } from './StaffContext.js';
+import { canTransition, positionBetween, sortByPosition, useStaff } from './StaffContext.js';
 import OrderCard from './OrderCard.jsx';
 import CancelOrderDialog from './CancelOrderDialog.jsx';
 
@@ -27,7 +27,7 @@ function prevStatus(status) {
 }
 
 export default function KanbanBoard() {
-  const { orders, loading, updateOrder, highlighted, currency } = useStaff();
+  const { orders, loading, updateOrder, highlighted, currency, can } = useStaff();
   const now = useNow(30000);
   const [dragId, setDragId] = useState(null);
   const [dropTarget, setDropTarget] = useState(null); // { status, index }
@@ -65,6 +65,9 @@ export default function KanbanBoard() {
 
   const handleDragOver = (status) => (e) => {
     if (!dragId) return;
+    const dragged = orders.find((o) => o._id === dragId);
+    // İzin verilmeyen kolona bırakmayı kabul etme (aynı kolon içi sıralama serbest)
+    if (dragged && dragged.status !== status && !canTransition(dragged.status, status, can)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     const index = status === 'delivered' ? 0 : computeDropIndex(status, e.clientY);
@@ -84,6 +87,7 @@ export default function KanbanBoard() {
     setDragId(null);
     setDropTarget(null);
     if (!order) return;
+    if (order.status !== status && !canTransition(order.status, status, can)) return;
 
     if (status === 'delivered') {
       if (order.status !== 'delivered') moveTo(order, 'delivered');
@@ -181,10 +185,20 @@ export default function KanbanBoard() {
                               setDragId(null);
                               setDropTarget(null);
                             }}
-                            onForward={nextStatus(order.status) ? () => moveTo(order, nextStatus(order.status)) : null}
-                            onBack={prevStatus(order.status) ? () => moveTo(order, prevStatus(order.status)) : null}
+                            onForward={
+                              canTransition(order.status, nextStatus(order.status), can)
+                                ? () => moveTo(order, nextStatus(order.status))
+                                : null
+                            }
+                            onBack={
+                              canTransition(order.status, prevStatus(order.status), can)
+                                ? () => moveTo(order, prevStatus(order.status))
+                                : null
+                            }
                             onCancel={
-                              order.status !== 'delivered' && order.paymentStatus !== 'paid' ? () => setCancelTarget(order) : null
+                              canTransition(order.status, 'cancelled', can) && order.paymentStatus !== 'paid'
+                                ? () => setCancelTarget(order)
+                                : null
                             }
                           />
                         </React.Fragment>

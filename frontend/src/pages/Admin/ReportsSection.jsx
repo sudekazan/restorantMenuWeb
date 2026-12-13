@@ -4,7 +4,16 @@ import { adminApi } from '../../lib/api.js';
 import { formatKurus, PAYMENT_METHOD_LABELS } from '../../lib/format.js';
 import { inputClass, primaryBtn, secondaryBtn } from './menu/menuUi.jsx';
 import { BarList, ColumnChart, StatCard } from './reports/reportUi.jsx';
-import { addDaysKey, fillDaily, fillHourly, formatDayLabel, rangeLabel, todayKey } from './reports/reportUtils.js';
+import {
+  addDaysKey,
+  daysBetweenInclusive,
+  fillDaily,
+  fillHourly,
+  formatDayLabel,
+  rangeLabel,
+  REPORT_MAX_DAYS,
+  todayKey,
+} from './reports/reportUtils.js';
 
 const PRESETS = [
   { id: 'today', label: 'Bugün', days: 1 },
@@ -63,6 +72,9 @@ export default function ReportsSection() {
     e.preventDefault();
     if (!draft.from || !draft.to) return setDraftError('Başlangıç ve bitiş tarihini seçin.');
     if (draft.from > draft.to) return setDraftError('Başlangıç tarihi bitişten sonra olamaz.');
+    if (daysBetweenInclusive(draft.from, draft.to) > REPORT_MAX_DAYS) {
+      return setDraftError(`Tarih aralığı en fazla ${REPORT_MAX_DAYS} gün olabilir.`);
+    }
     setDraftError('');
     setRange({ ...draft });
   };

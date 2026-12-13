@@ -1,7 +1,18 @@
 import mongoose from 'mongoose';
 
 export const PAYMENT_METHODS = ['online_card', 'cash', 'pos_card'];
-export const PAYMENT_STATES = ['pending', 'success', 'failed', 'refunded', 'cancelled'];
+export const PAYMENT_STATES = [
+  'pending',       // online ödeme başlatıldı, İyzico dönüşü bekleniyor
+  'success',       // ödendi (oturumun ödenen toplamına yalnızca bu durum sayılır)
+  'failed',
+  'expired',       // bekleyen online ödemenin süresi doldu (tembel temizlik)
+  'refunding',     // iade sürüyor (İyzico çağrısı yapılıyor)
+  'refund_failed', // iade kırılımlarından bir kısmı iade edildi, bir kısmı edilemedi: elle kontrol gerekir
+  'refunded',
+  'cancelled',
+];
+/** Bekleyen online ödemenin geçerlilik süresi (İyzico Checkout Form token ömrü 30 dk ile aynı). */
+export const PENDING_PAYMENT_TTL_MS = 30 * 60 * 1000;
 
 /**
  * Payment (Ödeme)
@@ -22,6 +33,29 @@ const paymentSchema = new mongoose.Schema(
     currency: { type: String, default: 'TRY' },
     method: { type: String, enum: PAYMENT_METHODS, required: true },
     status: { type: String, enum: PAYMENT_STATES, default: 'pending' },
+    expiresAt: Date, // yalnızca pending online ödemelerde; geçince 'expired' sayılır
+
+    // Ödeme başlatılırken oturum/masa durumu bu ödeme yüzünden değiştiyse işaretlenir;
+    // ödeme başarısız olur ya da süresi dolarsa yalnızca bu değişiklikler geri alınır.
+    changedSessionStatus: { type: Boolean, default: false },
+    changedTableStatus: { type: Boolean, default: false },
+
+    // Dönüş geldiğinde oturumda borç kalmamışsa (ör. aynı anda kasada da ödendi)
+    overpaid: { type: Boolean, default: false },
+    overpaidAmount: { type: Number, default: 0, min: 0 }, // kuruş
+
+    // İade kırılım sonuçları (online_card: her paymentTransactionId için bir satır)
+    refunds: [
+      {
+        _id: false,
+        paymentTransactionId: String,
+        amount: Number, // kuruş
+        status: { type: String, enum: ['success', 'failed'] },
+        errorCode: String,
+        errorMessage: String,
+        at: Date,
+      },
+    ],
 
     // İyzico alanları (sadece online_card)
     iyzico: {
@@ -48,5 +82,16 @@ const paymentSchema = new mongoose.Schema(
 // Raporlar: tarih + yöntem bazlı ciro
 paymentSchema.index({ restaurant: 1, status: 1, paidAt: -1 });
 paymentSchema.index({ restaurant: 1, method: 1, paidAt: -1 });
+paymentSchema.index({ session: 1, status: 1 });
+// Oturum başına tek bekleyen online ödeme kilidi: aynı anda iki müşteri ödeme başlatamaz
+// (anahtar { session, method }: tekil olmayan { session: 1 } indeksiyle çakışmasın diye)
+paymentSchema.index(
+  { session: 1, method: 1 },
+  {
+    name: 'one_pending_online_per_session',
+    unique: true,
+    partialFilterExpression: { status: 'pending', method: 'online_card' },
+  }
+);
 
 export default mongoose.model('Payment', paymentSchema);

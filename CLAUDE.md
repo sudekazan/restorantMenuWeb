@@ -3,8 +3,9 @@
 Müşteri masadaki QR'ı okutur, menüden sipariş verir, garson çağırır ve öder. Personel siparişleri Kanban ekranında izler; yönetici menü, masa, kullanıcı, ayar ve raporları yönetir. Birden çok restoran (tenant) aynı sistemde çalışır.
 
 ## Yapı
-- `backend/`: Node 20, Express 5, MongoDB (Mongoose), Socket.IO, iyzico. Giriş: `src/server.js`, `src/app.js`.
-  - `src/routes/`: `/api/auth`, `/api/public` (QR ile müşteri), `/api/staff`, `/api/admin`.
+- `backend/`: Node 20, Express 5, MongoDB (Mongoose), Socket.IO, iyzico (paket yok; `src/config/iyzico.js`'teki kendi HTTP istemcisi). Giriş: `src/server.js`, `src/app.js`.
+  - Node 20'nin desteği 30 Nisan 2026'da bitti; yeni bir LTS sürümüne geçiş ayrı bir iş.
+  - `src/routes/`: `/api/v1/auth`, `/api/v1/public` (QR ile müşteri), `/api/v1/staff`, `/api/v1/admin`.
   - `src/controllers`, `src/services` (sipariş, oturum, ödeme, QR, rapor), `src/models`, `src/validators` (zod).
   - `scripts/seed.js`: `demo-kafe` restoranını silip yeniden kurar.
 - `frontend/`: React 18, Vite 6, Tailwind 3, React Router 6, lucide-react.

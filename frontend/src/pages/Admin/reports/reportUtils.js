@@ -32,6 +32,14 @@ export function rangeLabel(from, to) {
   return `${full(from)} – ${full(to)}`;
 }
 
+/** Backend'in kabul ettiği en uzun rapor aralığı (gün, iki uç dahil). */
+export const REPORT_MAX_DAYS = 366;
+
+/** "2026-11-09", "2026-11-15" -> 7 (iki uç dahil gün sayısı). */
+export function daysBetweenInclusive(from, to) {
+  return Math.round((keyToDate(to) - keyToDate(from)) / 86_400_000) + 1;
+}
+
 /** Backend yalnızca tahsilat olan günleri döndürür; aradaki günler 0 ile doldurulur. */
 export function fillDaily(daily = [], from, to, maxDays = 370) {
   const byDate = new Map(daily.map((d) => [d.date, d]));

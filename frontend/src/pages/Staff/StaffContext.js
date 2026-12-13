@@ -9,6 +9,25 @@ export function useStaff() {
   return ctx;
 }
 
+/**
+ * İzinli sipariş durum geçişleri. Backend'deki kopya: backend/src/models/Order.js (ORDER_TRANSITIONS).
+ * İptal ve teslimi geri alma yalnızca can.cancelOrder / can.undoDelivery olanlara açık.
+ */
+export const ORDER_TRANSITIONS = Object.freeze({
+  new: ['preparing', 'ready', 'delivered', 'cancelled'],
+  preparing: ['new', 'ready', 'delivered', 'cancelled'],
+  ready: ['preparing', 'delivered', 'cancelled'],
+  delivered: ['ready'],
+  cancelled: [],
+});
+
+export function canTransition(from, to, can) {
+  if (from === to || !ORDER_TRANSITIONS[from]?.includes(to)) return false;
+  if (to === 'cancelled') return Boolean(can?.cancelOrder);
+  if (from === 'delivered') return Boolean(can?.undoDelivery);
+  return true;
+}
+
 /** Kolon içi sürükle-bırak sırası: iki komşu kartın arasına düşen kanbanPosition. */
 export function positionBetween(prev, next) {
   if (prev == null && next == null) return Date.now();

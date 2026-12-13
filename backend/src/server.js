@@ -5,6 +5,8 @@ import app from './app.js';
 import { initSocket } from './sockets/index.js';
 
 async function bootstrap() {
+  const pay = env.iyzico.effective;
+  console.log(`[payment] Ödeme modu: ${pay.mode} (${pay.reason})`);
   await connectDB();
 
   const server = http.createServer(app);

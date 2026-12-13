@@ -213,6 +213,7 @@ export function initSocket(httpServer) {
           orderId: idCheck.data,
           restaurantId: socket.data.staff.restaurantId,
           userId: socket.data.staff.userId,
+          role: socket.data.staff.role,
           ...bodyCheck.data,
         });
         return { _id: order._id, status: order.status, kanbanPosition: order.kanbanPosition };

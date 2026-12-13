@@ -19,6 +19,8 @@ import {
 const router = Router();
 router.use(protect, requireTenant, authorize(...STAFF_ROLES));
 
+// Garson da ödeme alır ve borcu olmayan masayı kapatır. İptal, teslimi geri alma ve
+// borcu kalan masayı zorla kapatma servis katmanında rolle denetlenir (SUPERVISOR_ROLES).
 const cashierRoles = authorize('admin', 'manager', 'cashier', 'waiter');
 const id = validate({ params: idParam });
 

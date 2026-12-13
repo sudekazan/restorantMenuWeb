@@ -83,4 +83,10 @@ const iyzicoCallbackFields = {
 export const iyzicoCallbackBody = z.object(iyzicoCallbackFields);
 export const iyzicoCallbackQuery = z.object({ ...iyzicoCallbackFields, format: z.string().optional() });
 
-export const closeSessionSchema = z.object({ force: z.boolean().optional() });
+// Zorla kapatmada (force: true) neden zorunlu; borcu olmayan normal kapatmada gönderilmez
+export const closeSessionSchema = z
+  .object({
+    force: z.boolean().optional(),
+    reason: z.string().trim().min(5, 'Kapatma nedeni en az 5 karakter olmalı.').max(300).optional(),
+  })
+  .refine((v) => !v.force || v.reason, { message: 'Zorla kapatmada kapatma nedeni zorunludur.', path: ['reason'] });

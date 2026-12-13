@@ -5,6 +5,30 @@ export const ORDER_STATUSES = ['new', 'preparing', 'ready', 'delivered', 'cancel
 export const PAYMENT_STATUSES = ['unpaid', 'partially_paid', 'paid', 'refunded'];
 
 /**
+ * İzinli durum geçişleri (from -> to[]). Tabloda olmayan geçiş reddedilir.
+ * İleri atlama serbest (ör. içecek doğrudan teslim), hazırlık aşamalarında bir adım geri serbest.
+ * cancelled son durumdur; teslim edilen sipariş iptal edilemez, önce geri alınmalıdır.
+ * Frontend'deki kopya: frontend/src/pages/Staff/StaffContext.js (ORDER_TRANSITIONS)
+ */
+export const ORDER_TRANSITIONS = Object.freeze({
+  new: ['preparing', 'ready', 'delivered', 'cancelled'],
+  preparing: ['new', 'ready', 'delivered', 'cancelled'],
+  ready: ['preparing', 'delivered', 'cancelled'],
+  delivered: ['ready'], // teslimi geri alma
+  cancelled: [],
+});
+
+// İptal, teslimi geri alma ve ödenmemiş masayı zorla kapatma yalnızca bu rollere açık (karar: 2026-12-13)
+export const SUPERVISOR_ROLES = Object.freeze(['super_admin', 'admin', 'manager', 'cashier']);
+
+/** Geçiş türü: 'cancel' | 'undo_delivery' | 'normal' */
+export function transitionKind(from, to) {
+  if (to === 'cancelled') return 'cancel';
+  if (from === 'delivered') return 'undo_delivery';
+  return 'normal';
+}
+
+/**
  * Sipariş kalemleri ürünün o anki adını ve fiyatını SNAPSHOT olarak saklar.
  * Admin daha sonra ürün fiyatını değiştirse bile geçmiş siparişler ve
  * ciro raporları bozulmaz.
@@ -79,6 +103,8 @@ const orderSchema = new mongoose.Schema(
 orderSchema.index({ restaurant: 1, status: 1, kanbanPosition: 1 });
 // Raporlar: tarih aralığı sorguları
 orderSchema.index({ restaurant: 1, createdAt: -1 });
+// Kanban varsayılan listesi: bugün teslim edilenler (status: 'delivered', deliveredAt >= bugün)
+orderSchema.index({ restaurant: 1, status: 1, deliveredAt: 1 });
 // Satılan ürün analizi ($unwind items -> $group product)
 orderSchema.index({ restaurant: 1, 'items.product': 1 });
 

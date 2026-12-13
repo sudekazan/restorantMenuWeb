@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { Order, Payment, Restaurant, Table, TableSession, WaiterCall } from '../models/index.js';
 import { ACTIVE_SESSION_STATUSES } from '../models/TableSession.js';
+import { SUPERVISOR_ROLES } from '../models/Order.js';
 import { AppError } from '../utils/AppError.js';
 import { EVENTS, emitToCustomer, emitToStaff } from '../sockets/emitter.js';
 
@@ -96,7 +97,7 @@ export async function recalculateSession(sessionId) {
 }
 
 /** Masayı kapatır (hesap kapandı, müşteri kalktı). */
-export async function closeSession({ sessionId, restaurantId, force = false }) {
+export async function closeSession({ sessionId, restaurantId, force = false, reason, userId, role }) {
   const session = await TableSession.findOne({ _id: sessionId, restaurant: restaurantId });
   if (!session) throw AppError.notFound('Oturum bulunamadı.');
   if (!ACTIVE_SESSION_STATUSES.includes(session.status)) throw AppError.conflict('Oturum zaten kapalı.');
@@ -106,6 +107,19 @@ export async function closeSession({ sessionId, restaurantId, force = false }) {
       `Masada ödenmemiş ${(session.remainingAmount / 100).toFixed(2)} TL tutar var. Yine de kapatmak için force=true gönderin.`,
       'UNPAID_BALANCE'
     );
+  }
+
+  if (session.remainingAmount > 0) {
+    if (!SUPERVISOR_ROLES.includes(role)) {
+      throw AppError.forbidden('Ödenmemiş masayı kapatma yetkiniz yok; yönetici veya kasiyere başvurun.', 'FORCE_CLOSE_FORBIDDEN');
+    }
+    const trimmed = reason?.trim();
+    if (!trimmed || trimmed.length < 5) {
+      throw AppError.badRequest('Ödenmemiş masayı kapatmak için en az 5 karakterlik bir neden yazın.', 'FORCE_CLOSE_REASON_REQUIRED');
+    }
+    session.forceClosedBy = userId;
+    session.forceCloseReason = trimmed;
+    session.forceClosedAt = new Date();
   }
 
   session.status = session.totalAmount === 0 ? 'cancelled' : 'closed';

@@ -1,4 +1,5 @@
 import { Counter, Order, Product, TableSession } from '../models/index.js';
+import { ORDER_TRANSITIONS, SUPERVISOR_ROLES, transitionKind } from '../models/Order.js';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 import { dayKey, startOfDayInTz } from '../utils/date.js';
@@ -99,35 +100,75 @@ export async function createOrder({ restaurant, table, items, customerNote, sour
   return { order, session: updatedSession };
 }
 
-/** Kanban: durum ve/veya kolon içi sıra değişikliği */
-export async function updateOrderStatus({ orderId, restaurantId, status, kanbanPosition, cancelReason, userId }) {
-  const order = await Order.findOne({ _id: orderId, restaurant: restaurantId });
+const STATUS_LABELS = { new: 'Yeni', preparing: 'Hazırlanıyor', ready: 'Hazır', delivered: 'Teslim edildi', cancelled: 'İptal' };
+
+/** Geçişin tabloda olup olmadığını ve rolün bu geçişe yetkisini denetler. */
+export function assertTransition(from, to, role) {
+  if (!ORDER_TRANSITIONS[from]?.includes(to)) {
+    throw AppError.conflict(
+      `Sipariş "${STATUS_LABELS[from] || from}" durumundan "${STATUS_LABELS[to] || to}" durumuna geçirilemez.`,
+      'INVALID_TRANSITION'
+    );
+  }
+  const kind = transitionKind(from, to);
+  if (kind !== 'normal' && !SUPERVISOR_ROLES.includes(role)) {
+    throw AppError.forbidden(
+      kind === 'cancel'
+        ? 'Siparişi iptal etme yetkiniz yok; yönetici veya kasiyere başvurun.'
+        : 'Teslim edilmiş siparişi geri alma yetkiniz yok; yönetici veya kasiyere başvurun.',
+      'TRANSITION_FORBIDDEN'
+    );
+  }
+}
+
+/**
+ * Kanban: durum ve/veya kolon içi sıra değişikliği.
+ * Durum değişikliği koşullu atomik yapılır ({ _id, status: from }); iki kişi aynı anda
+ * farklı geçiş yaparsa yalnızca ilki uygulanır, ikincisi 409 alır.
+ */
+export async function updateOrderStatus({ orderId, restaurantId, status, kanbanPosition, cancelReason, userId, role }) {
+  const order = await Order.findOne({ _id: orderId, restaurant: restaurantId }).lean();
   if (!order) throw AppError.notFound('Sipariş bulunamadı.');
   if (order.status === 'cancelled') throw AppError.conflict('İptal edilmiş sipariş güncellenemez.');
 
-  const statusChanged = status && status !== order.status;
-
-  if (statusChanged && status === 'cancelled' && order.paymentStatus === 'paid') {
-    throw AppError.conflict('Ödemesi alınmış sipariş iptal edilemez; önce iade yapılmalıdır.', 'ORDER_PAID');
-  }
+  // Aynı duruma geçiş durum değişikliği sayılmaz (yalnızca sıra güncellenir)
+  const statusChanged = Boolean(status) && status !== order.status;
+  const filter = { _id: orderId, restaurant: restaurantId };
+  const update = { $set: {} };
 
   if (statusChanged) {
-    order.status = status;
-    order.statusHistory.push({ status, changedBy: userId });
-    if (status === 'delivered') order.deliveredAt = new Date();
-    if (status === 'cancelled') order.cancelReason = cancelReason;
+    assertTransition(order.status, status, role);
+    if (status === 'cancelled' && order.paymentStatus === 'paid') {
+      throw AppError.conflict('Ödemesi alınmış sipariş iptal edilemez; önce iade yapılmalıdır.', 'ORDER_PAID');
+    }
+
+    filter.status = order.status;
+    if (status === 'cancelled') filter.paymentStatus = { $ne: 'paid' };
+    update.$set.status = status;
+    update.$push = { statusHistory: { status, changedBy: userId } };
+    if (status === 'delivered') update.$set.deliveredAt = new Date();
+    if (order.status === 'delivered') update.$unset = { deliveredAt: 1 };
+    if (status === 'cancelled') update.$set.cancelReason = cancelReason;
+  } else {
+    filter.status = { $ne: 'cancelled' };
   }
-  if (kanbanPosition !== undefined) order.kanbanPosition = kanbanPosition;
-  await order.save();
+  if (kanbanPosition !== undefined) update.$set.kanbanPosition = kanbanPosition;
+  if (!Object.keys(update.$set).length) delete update.$set;
+  if (!update.$set && !update.$push && !update.$unset) return Order.findById(orderId);
 
-  if (statusChanged && status === 'cancelled') await recalculateSession(order.session);
+  const updated = await Order.findOneAndUpdate(filter, update, { new: true, runValidators: true });
+  if (!updated) {
+    throw AppError.conflict('Sipariş bu sırada başka biri tarafından güncellendi; ekranı yenileyip tekrar deneyin.', 'ORDER_STATE_CHANGED');
+  }
 
-  const session = await TableSession.findById(order.session).select('sessionKey').lean();
-  const payload = { _id: order._id, status: order.status, kanbanPosition: order.kanbanPosition, orderNumber: order.orderNumber, table: order.table };
+  if (statusChanged && status === 'cancelled') await recalculateSession(updated.session);
+
+  const session = await TableSession.findById(updated.session).select('sessionKey').lean();
+  const payload = { _id: updated._id, status: updated.status, kanbanPosition: updated.kanbanPosition, orderNumber: updated.orderNumber, table: updated.table };
   emitToStaff(restaurantId, EVENTS.ORDER_UPDATED, payload);
-  if (statusChanged) emitToCustomer({ tableId: order.table, sessionKey: session?.sessionKey }, EVENTS.ORDER_UPDATED, payload);
+  if (statusChanged) emitToCustomer({ tableId: updated.table, sessionKey: session?.sessionKey }, EVENTS.ORDER_UPDATED, payload);
 
-  return order;
+  return updated;
 }
 
 /** Kanban için varsayılan liste: aktif siparişler + bugün teslim edilenler */

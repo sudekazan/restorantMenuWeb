@@ -36,6 +36,7 @@ export default function TableSessionDrawer({ tableId, onClose }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState(null); // { kind: 'refund' | 'close', payment? }
+  const [forceReason, setForceReason] = useState(''); // ödenmemiş masayı zorla kapatma nedeni
 
   const version = tableId ? tableVersions[String(tableId)] || 0 : 0;
 
@@ -101,8 +102,15 @@ export default function TableSessionDrawer({ tableId, onClose }) {
   };
 
   const handleClose = async () => {
+    const force = remaining > 0;
+    const reason = forceReason.trim();
+    if (force && reason.length < 5) {
+      toast({ title: 'Kapatma nedeni gerekli', description: 'En az 5 karakterlik bir neden yazın.', variant: 'error' });
+      return;
+    }
     try {
-      await staffApi.closeSession(session._id, { force: remaining > 0 });
+      await staffApi.closeSession(session._id, force ? { force, reason } : {});
+      setForceReason('');
       toast({ title: `${tableLabel(table)} kapatıldı`, description: 'Masa yeniden boş olarak işaretlendi.', variant: 'success' });
       setConfirm(null);
       reloadTables().catch(() => {});
@@ -133,7 +141,7 @@ export default function TableSessionDrawer({ tableId, onClose }) {
           )
         }
         footer={
-          session && can.takePayment ? (
+          session && can.takePayment && (remaining === 0 || can.forceClose) ? (
             <button
               type="button"
               onClick={() => setConfirm({ kind: 'close' })}
@@ -250,10 +258,24 @@ export default function TableSessionDrawer({ tableId, onClose }) {
         title={remaining > 0 ? 'Ödenmemiş tutar var' : 'Masa kapatılsın mı?'}
         description={
           remaining > 0 ? (
+            <>
             <p>
               Masada <strong className="text-rose-600">{formatKurus(remaining, currency)}</strong> ödenmemiş tutar var. Yine de
               kapatırsanız bu tutar tahsil edilmemiş olarak kalır ve masa boşa çıkar.
             </p>
+            <label htmlFor="force-close-reason" className="block text-sm font-medium text-ink-soft mt-3 mb-1.5">
+              Kapatma nedeni
+            </label>
+            <input
+              id="force-close-reason"
+              type="text"
+              maxLength={300}
+              value={forceReason}
+              onChange={(e) => setForceReason(e.target.value)}
+              placeholder="Örn: Müşteri ödemeden ayrıldı, ikram edildi"
+              className="w-full rounded-2xl bg-muted border border-line px-4 py-3 text-sm text-ink placeholder:text-ink-faint focus:border-brand-500 focus:outline-none"
+            />
+            </>
           ) : (
             <p>Adisyon kapanacak ve masa yeni müşteriler için boş olarak işaretlenecek.</p>
           )
@@ -397,7 +419,8 @@ function PaymentForm({ session, remaining, currency, onPaid }) {
     try {
       await staffApi.addPayment(session._id, {
         method,
-        amount: parsedAmount === remaining && !amountInput.trim() ? undefined : parsedAmount,
+        // "Tamamı" seçiliyken de ekranda görünen tutar gönderilir; kalan bu arada değiştiyse sunucu reddeder
+        amount: parsedAmount,
         tipAmount: parsedTip || undefined,
       });
       toast({

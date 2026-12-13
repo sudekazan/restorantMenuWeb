@@ -33,6 +33,11 @@ const tableSessionSchema = new mongoose.Schema(
     waiter: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // masayla ilgilenen garson
     openedAt: { type: Date, default: Date.now },
     closedAt: Date,
+
+    // Borcu kalan masa zorla kapatıldıysa: kim, neden, ne zaman
+    forceClosedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    forceCloseReason: { type: String, maxlength: 300 },
+    forceClosedAt: Date,
   },
   { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } }
 );

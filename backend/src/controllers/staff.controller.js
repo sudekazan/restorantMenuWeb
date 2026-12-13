@@ -47,6 +47,7 @@ export async function patchOrderStatus(req, res) {
     orderId: req.params.id,
     restaurantId: req.restaurantId,
     userId: req.user._id,
+    role: req.user.role,
     ...req.body,
   });
   ok(res, order);
@@ -98,7 +99,14 @@ export async function getTableSession(req, res) {
 }
 
 export async function postCloseSession(req, res) {
-  const session = await closeSession({ sessionId: req.params.id, restaurantId: req.restaurantId, force: req.body?.force });
+  const session = await closeSession({
+    sessionId: req.params.id,
+    restaurantId: req.restaurantId,
+    force: req.body?.force,
+    reason: req.body?.reason,
+    userId: req.user._id,
+    role: req.user.role,
+  });
   ok(res, session);
 }
 

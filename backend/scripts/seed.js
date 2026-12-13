@@ -1,6 +1,8 @@
 /**
  * Demo veri: npm run seed
  * "demo-kafe" restoranını (varsa) siler ve yeniden oluşturur.
+ * Yayında (NODE_ENV=production) ya da yerel olmayan bir veritabanında yalnızca
+ * açık onayla çalışır: npm run seed -- --yes-delete-demo
  */
 import mongoose from 'mongoose';
 import { connectDB, disconnectDB } from '../src/config/db.js';
@@ -23,7 +25,36 @@ async function wipe() {
   await existing.deleteOne();
 }
 
+const CONFIRM_FLAG = '--yes-delete-demo';
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+
+/** MONGODB_URI'deki tüm hostlar (replica set için virgüllü olabilir) yerel mi? */
+function isLocalMongo(uri) {
+  const match = /^mongodb(?:\+srv)?:\/\/(?:[^@/]*@)?([^/?]+)/i.exec(uri || '');
+  if (!match) return false;
+  return match[1].split(',').every((hostPort) => {
+    const host = hostPort.startsWith('[') ? hostPort.slice(0, hostPort.indexOf(']') + 1) : hostPort.split(':')[0];
+    return LOCAL_HOSTS.has(host.toLowerCase());
+  });
+}
+
+function assertSafeTarget() {
+  if (process.argv.includes(CONFIRM_FLAG)) return true;
+  const reasons = [];
+  if (env.isProd) reasons.push('NODE_ENV=production');
+  if (!isLocalMongo(env.mongoUri)) reasons.push('MONGODB_URI yerel (localhost / 127.0.0.1 / ::1) olmayan bir sunucuyu gösteriyor');
+  if (!reasons.length) return true;
+  console.error(
+    `[seed] Durduruldu: ${reasons.join(' ve ')}.\n` +
+      `[seed] Bu betik "${SLUG}" restoranını ve ona ait tüm verileri (sipariş, ödeme, kullanıcı...) siler.\n` +
+      `[seed] Gerçekten istiyorsanız açık onayla çalıştırın: npm run seed -- ${CONFIRM_FLAG}`
+  );
+  process.exitCode = 1;
+  return false;
+}
+
 async function seed() {
+  if (!assertSafeTarget()) return;
   await connectDB();
   await mongoose.connection.syncIndexes();
   await wipe();

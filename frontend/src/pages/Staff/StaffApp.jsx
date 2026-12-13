@@ -16,8 +16,14 @@ import ProductAvailability from './ProductAvailability.jsx';
 const HIGHLIGHT_MS = 12000;
 const ACTIVE_ORDER_STATUSES = ['new', 'preparing', 'ready'];
 
+// İptal, teslimi geri alma ve ödenmemiş masayı zorla kapatma (backend: SUPERVISOR_ROLES)
+const SUPERVISOR_ROLES = ['super_admin', 'admin', 'manager', 'cashier'];
+
 function roleCan(role) {
   return {
+    cancelOrder: SUPERVISOR_ROLES.includes(role),
+    undoDelivery: SUPERVISOR_ROLES.includes(role),
+    forceClose: SUPERVISOR_ROLES.includes(role),
     takePayment: ['admin', 'manager', 'cashier', 'waiter'].includes(role),
     refund: ['admin', 'manager', 'cashier'].includes(role),
     manageProducts: ['admin', 'manager', 'kitchen'].includes(role),

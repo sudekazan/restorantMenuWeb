@@ -11,7 +11,7 @@ import { errorHandler, notFound } from './middlewares/errorHandler.js';
 
 const app = express();
 
-app.set('trust proxy', 1); // Nginx / load balancer arkasında doğru IP (rate limit için)
+app.set('trust proxy', env.trustProxy); // TRUST_PROXY (varsayılan 1): Nginx / load balancer arkasında doğru IP (rate limit için)
 app.disable('x-powered-by');
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } })); // görseller frontend'den yüklenebilsin

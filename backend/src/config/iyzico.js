@@ -42,7 +42,7 @@ export function buildIyzicoAuthHeaders({ apiKey, secretKey, uriPath, bodyString 
 
 /**
  * Restoranın kendi İyzico anahtarlarını çözer; tanımlı değilse platform varsayılanına düşer.
- * Geliştirme ortamında anahtar girilmemişse ve IYZICO_MODE=auto ise 'mock' moduna geçer.
+ * NODE_ENV=development iken anahtar girilmemişse ve IYZICO_MODE=auto ise 'mock' moduna geçer.
  */
 export function resolveIyzicoConfig(restaurant) {
   const tenantApiKey = decryptSecret(restaurant?.iyzico?.apiKey);
@@ -55,7 +55,12 @@ export function resolveIyzicoConfig(restaurant) {
 
   let mode = env.iyzico.mode;
   if (mode === 'auto') {
-    mode = hasCredentials ? 'live' : env.isProd ? 'live' : 'mock';
+    // Sahte ödemeye yalnızca NODE_ENV açıkça "development" iken düşülür.
+    mode = hasCredentials ? 'live' : env.isDev ? 'mock' : 'live';
+  }
+  if (mode === 'mock' && env.isProd) {
+    // env.js açılışta zaten engeller; burada ikinci bir güvence.
+    throw AppError.badRequest('Yayın ortamında sahte ödeme kullanılamaz.', 'IYZICO_MOCK_IN_PRODUCTION');
   }
 
   if (mode === 'live' && !hasCredentials) {
@@ -183,7 +188,12 @@ export async function initializeCheckoutForm({ restaurant, requestPayload, meta 
 export async function retrieveCheckoutForm({ restaurant, token, conversationId, mockStatus, expectedPayment }) {
   const config = resolveIyzicoConfig(restaurant);
 
-  if (config.mode === 'mock' || String(token).startsWith('mock_')) {
+  if (config.mode !== 'mock' && String(token).startsWith('mock_')) {
+    // Canlı modda sahte token ile "başarılı ödeme" üretilmesini engelle.
+    throw AppError.badRequest('Geçersiz ödeme anahtarı.', 'IYZICO_MOCK_TOKEN_REJECTED');
+  }
+
+  if (config.mode === 'mock') {
     const isSuccess = mockStatus !== 'failure';
     const paidTl = kurusToTl((expectedPayment?.amount || 0) + (expectedPayment?.tipAmount || 0));
     return {
@@ -232,7 +242,12 @@ export async function retrieveCheckoutForm({ restaurant, token, conversationId, 
 export async function refundPaymentTransaction({ restaurant, paymentTransactionId, priceTl, currency = 'TRY', ip = '127.0.0.1', conversationId }) {
   const config = resolveIyzicoConfig(restaurant);
 
-  if (config.mode === 'mock' || String(paymentTransactionId).startsWith('mock_tx_')) {
+  if (config.mode !== 'mock' && String(paymentTransactionId).startsWith('mock_tx_')) {
+    // Sahte modda alınmış bir ödeme canlı modda iade edilmiş gibi gösterilmesin.
+    throw AppError.badRequest('Bu ödeme sahte modda alınmış; canlı modda iade edilemez.', 'IYZICO_MOCK_REFUND_REJECTED');
+  }
+
+  if (config.mode === 'mock') {
     return {
       status: 'success',
       mode: 'mock',

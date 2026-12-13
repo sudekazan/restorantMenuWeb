@@ -119,8 +119,8 @@ export const staffApi = {
       body: { method, amount, tipAmount },
       auth: true,
     }),
-  closeSession: (sessionId, { force = false } = {}) =>
-    apiFetch(`/staff/sessions/${sessionId}/close`, { method: 'POST', body: { force }, auth: true }),
+  closeSession: (sessionId, { force = false, reason } = {}) =>
+    apiFetch(`/staff/sessions/${sessionId}/close`, { method: 'POST', body: force ? { force, reason } : {}, auth: true }),
   refundPayment: (paymentId) => apiFetch(`/staff/payments/${paymentId}/refund`, { method: 'POST', auth: true }),
 
   // Garson çağrıları
