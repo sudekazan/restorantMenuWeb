@@ -3,8 +3,7 @@
 Müşteri masadaki QR'ı okutur, menüden sipariş verir, garson çağırır ve öder. Personel siparişleri Kanban ekranında izler; yönetici menü, masa, kullanıcı, ayar ve raporları yönetir. Birden çok restoran (tenant) aynı sistemde çalışır.
 
 ## Yapı
-- `backend/`: Node 20, Express 5, MongoDB (Mongoose), Socket.IO, iyzico (paket yok; `src/config/iyzico.js`'teki kendi HTTP istemcisi). Giriş: `src/server.js`, `src/app.js`.
-  - Node 20'nin desteği 30 Nisan 2026'da bitti; yeni bir LTS sürümüne geçiş ayrı bir iş.
+- `backend/`: Node 24 (`.nvmrc`; `nvm use`), Express 5, MongoDB (Mongoose), Socket.IO, iyzico (paket yok; `src/config/iyzico.js`'teki kendi HTTP istemcisi). Giriş: `src/server.js`, `src/app.js`.
   - `src/routes/`: `/api/v1/auth`, `/api/v1/public` (QR ile müşteri), `/api/v1/staff`, `/api/v1/admin`.
   - `src/controllers`, `src/services` (sipariş, oturum, ödeme, QR, rapor), `src/models`, `src/validators` (zod).
   - `scripts/seed.js`: `demo-kafe` restoranını silip yeniden kurar.
@@ -16,6 +15,8 @@ Müşteri masadaki QR'ı okutur, menüden sipariş verir, garson çağırır ve 
 - Önizleme ayarları `.claude/launch.json` içinde: backend 5050, frontend 5173 portunda.
 - Demo veri: `npm --prefix backend run seed`.
 - Ortam değişkenleri için `backend/.env.example`'a bak. `backend/.env` dosyasına dokunma, içeriğini yazma.
+- Backend testleri `node:test` ile, `backend/test/` altında: `npm --prefix backend test`. Gerçek MongoDB ister; adres `MONGODB_TEST_URI` (varsayılan `mongodb://127.0.0.1:27017/qr_restaurant_test`, adı `_test` ile bitmeyen veritabanında çalışmaz).
+- Lint: `npm --prefix backend run lint`, `npm --prefix frontend run lint`. CI (`.github/workflows/ci.yml`) her push'ta lint, backend testleri ve frontend build'ini çalıştırır.
 - Frontend'de test yok; değişiklikten sonra `npm --prefix frontend run build` ile derlendiğini doğrula, sonra tarayıcıda dene.
 
 - Git deposu: `https://github.com/sudekazan/restorantMenuWeb.git`, ana dal `main`.

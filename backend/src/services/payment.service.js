@@ -1,14 +1,7 @@
 import { Order, Payment, Restaurant, Table, TableSession } from '../models/index.js';
 import { PENDING_PAYMENT_TTL_MS } from '../models/Payment.js';
 import { env } from '../config/env.js';
-import {
-  initializeCheckoutForm,
-  kurusToTl,
-  refundPaymentTransaction,
-  resolveIyzicoConfig,
-  retrieveCheckoutForm,
-  tlToKurus,
-} from '../config/iyzico.js';
+import { iyzicoClient, kurusToTl, resolveIyzicoConfig, tlToKurus } from '../config/iyzico.js';
 import { AppError } from '../utils/AppError.js';
 import { EVENTS, emitToCustomer, emitToStaff } from '../sockets/emitter.js';
 import { getActiveSession, recalculateSession, resolveTableByToken } from './session.service.js';
@@ -408,7 +401,7 @@ export async function initializeOnlinePayment({ qrToken, amount, tipAmount = 0, 
 
   let initResult;
   try {
-    initResult = await initializeCheckoutForm({
+    initResult = await iyzicoClient.initializeCheckoutForm({
       restaurant,
       requestPayload,
       meta: { restaurantName: restaurant.name, tableLabel: table.name || `Masa ${table.number}` },
@@ -484,7 +477,7 @@ export async function completeIyzicoCallback({ token, mockStatus }) {
     '+iyzico.apiKey +iyzico.secretKey +iyzico.subMerchantKey'
   );
 
-  const result = await retrieveCheckoutForm({
+  const result = await iyzicoClient.retrieveCheckoutForm({
     restaurant,
     token,
     conversationId: payment.iyzico?.conversationId,
@@ -681,7 +674,7 @@ export async function refundPayment({ paymentId, restaurantId, clientIp = '127.0
     for (const item of plan) {
       if (done.has(item.txId)) continue;
       try {
-        await refundPaymentTransaction({
+        await iyzicoClient.refundPaymentTransaction({
           restaurant,
           paymentTransactionId: item.txId,
           priceTl: item.priceTl,

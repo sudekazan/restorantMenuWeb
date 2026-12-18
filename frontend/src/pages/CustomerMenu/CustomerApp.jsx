@@ -528,6 +528,7 @@ export default function CustomerApp() {
             orders={orders}
             payments={payments}
             currency={restaurant.currency}
+            restaurantName={restaurant.name}
             allowOnlinePayment={restaurant.settings?.allowOnlinePayment}
             allowCashPayment={restaurant.settings?.allowCashPayment}
             onInitOnlinePayment={handleInitOnlinePayment}

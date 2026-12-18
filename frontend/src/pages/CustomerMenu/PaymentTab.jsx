@@ -10,6 +10,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { formatKurus, formatTimeTR } from '../../lib/format.js';
+import Modal from '../../components/ui/Modal.jsx';
+import KvkkNotice from '../../components/KvkkNotice.jsx';
 
 /**
  * İyzico Checkout Form HTML içeriğini (<script> etiketlerini çalıştırarak)
@@ -43,6 +45,7 @@ export default function PaymentTab({
   orders = [],
   payments = [],
   currency = 'TRY',
+  restaurantName,
   allowOnlinePayment = true,
   allowCashPayment = true,
   onInitOnlinePayment,
@@ -57,6 +60,7 @@ export default function PaymentTab({
   const [tipPercent, setTipPercent] = useState(0); // 0, 5, 10, 15
   const [loadingCheckout, setLoadingCheckout] = useState(false);
   const [checkoutData, setCheckoutData] = useState(null);
+  const [kvkkOpen, setKvkkOpen] = useState(false);
 
   // Ödenecek ana tutar (kuruş). 1/2 ve 1/3 toplam hesap üzerinden bölünür; böylece ilk kişi
   // ödedikten sonra pay küçülmez. Yukarı yuvarlanır ki son kişiye 1 kuruş artmasın.
@@ -256,6 +260,18 @@ export default function PaymentTab({
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
               <span>256-bit SSL ve iyzico Korumalı Ödeme altyapısı</span>
             </p>
+
+            {allowOnlinePayment && (
+              <p className="text-[11px] text-center">
+                <button
+                  type="button"
+                  onClick={() => setKvkkOpen(true)}
+                  className="text-brand-700 font-semibold underline underline-offset-2"
+                >
+                  Kişisel verilerin işlenmesine ilişkin aydınlatma metni
+                </button>
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -295,6 +311,16 @@ export default function PaymentTab({
           </div>
         )}
       </div>
+
+      <Modal
+        open={kvkkOpen}
+        onClose={() => setKvkkOpen(false)}
+        title="Aydınlatma metni"
+        subtitle="Kişisel verilerin işlenmesi"
+        widthClass="max-w-lg"
+      >
+        <KvkkNotice restaurantName={restaurantName} />
+      </Modal>
 
       {/* İyzico Checkout Form Modal */}
       {checkoutData && (

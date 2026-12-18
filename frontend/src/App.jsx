@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { ToastProvider } from './components/ui/ToastProvider.jsx';
 import { ADMIN_ROLES, AuthProvider, STAFF_ROLES } from './context/AuthContext.jsx';
 import ProtectedRoute from './components/auth/ProtectedRoute.jsx';
@@ -8,6 +8,8 @@ import Login from './pages/Login.jsx';
 import CustomerApp from './pages/CustomerMenu/CustomerApp.jsx';
 import StaffApp from './pages/Staff/StaffApp.jsx';
 import AdminApp from './pages/Admin/AdminApp.jsx';
+import KvkkPage from './pages/KvkkPage.jsx';
+import NotFound from './pages/NotFound.jsx';
 
 export default function App() {
   return (
@@ -21,6 +23,9 @@ export default function App() {
 
             {/* Personel / Yönetici ortak giriş */}
             <Route path="/login" element={<Login />} />
+
+            {/* KVKK aydınlatma metni (taslak) */}
+            <Route path="/kvkk" element={<KvkkPage />} />
 
             {/* 2. Personel / Mutfak Kanban Ekranı */}
             <Route
@@ -42,7 +47,7 @@ export default function App() {
               }
             />
 
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
       </AuthProvider>

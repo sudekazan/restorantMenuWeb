@@ -8,7 +8,6 @@ export function notFound(req, _res, next) {
   next(AppError.notFound(`Endpoint bulunamadı: ${req.method} ${req.originalUrl}`));
 }
 
-// eslint-disable-next-line no-unused-vars
 export function errorHandler(err, _req, res, _next) {
   let status = err.statusCode || 500;
   let code = typeof err.code === 'string' ? err.code : undefined;

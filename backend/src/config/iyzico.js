@@ -280,3 +280,13 @@ export async function refundPaymentTransaction({ restaurant, paymentTransactionI
 
   return response;
 }
+
+/**
+ * Servislerin çağırdığı İyzico işlemleri. Testler bir metodu geçici olarak değiştirip
+ * (ör. iadede hata üretmek için) hata akışlarını deneyebilir; uygulama davranışı aynıdır.
+ */
+export const iyzicoClient = {
+  initializeCheckoutForm,
+  retrieveCheckoutForm,
+  refundPaymentTransaction,
+};
