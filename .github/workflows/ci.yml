@@ -37,3 +37,41 @@ jobs:
       - run: npm ci --prefix frontend
       - run: npm --prefix frontend run lint
       - run: npm --prefix frontend run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mongodb:
+        image: mongo:8
+        ports:
+          - 27017:27017
+    env:
+      E2E_MONGODB_URI: mongodb://127.0.0.1:27017/qr_restaurant_e2e_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+            e2e/package-lock.json
+      - run: npm ci --prefix backend
+      - run: npm ci --prefix frontend
+      - run: npm ci --prefix e2e
+      # Yalnız Chromium: süre kısa kalsın
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: npm test
+        working-directory: e2e
+      - name: Rapor ve ekran görüntüleri (yalnız başarısızlıkta)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-rapor
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 7
