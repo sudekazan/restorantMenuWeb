@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Banknote, CheckCheck, CreditCard, DoorClosed, Loader2, Receipt, RotateCcw, Wallet } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { AlertTriangle, Banknote, CheckCheck, CreditCard, DoorClosed, Loader2, Plus, Receipt, RotateCcw, UserRound, Wallet } from 'lucide-react';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import { useToast } from '../../components/ui/ToastProvider.jsx';
@@ -32,6 +33,7 @@ const PAYABLE_SESSION_STATUSES = ['open', 'payment_pending'];
 export default function TableSessionDrawer({ tableId, onClose }) {
   const { can, currency, tableVersions, reloadTables, calls, respondCall } = useStaff();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -122,6 +124,18 @@ export default function TableSessionDrawer({ tableId, onClose }) {
 
   const tableMeta = table ? TABLE_STATUS_META[table.status] || TABLE_STATUS_META.available : null;
 
+  // Telefonu olmayan müşteri için bu masaya sipariş ekranını aç
+  const addOrderButton = can.enterOrder && tableId && (
+    <button
+      type="button"
+      onClick={() => navigate(`/staff/new-order?table=${tableId}&from=table`)}
+      className="h-10 px-3.5 rounded-xl inline-flex items-center gap-1.5 text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white transition"
+    >
+      <Plus className="w-4 h-4" />
+      Sipariş ekle
+    </button>
+  );
+
   return (
     <>
       <Modal
@@ -169,7 +183,8 @@ export default function TableSessionDrawer({ tableId, onClose }) {
           <div className="py-16 flex flex-col items-center text-center gap-3 text-ink-soft">
             <Receipt className="w-8 h-8 text-ink-faint" />
             <p className="text-sm">Bu masada açık adisyon yok.</p>
-            <p className="text-xs text-ink-faint">Müşteri QR ile sipariş verdiğinde adisyon otomatik açılır.</p>
+            <p className="text-xs text-ink-faint">Müşteri QR ile ya da personel sipariş girdiğinde adisyon otomatik açılır.</p>
+            {addOrderButton}
           </div>
         ) : (
           <div className="space-y-6">
@@ -212,7 +227,10 @@ export default function TableSessionDrawer({ tableId, onClose }) {
             )}
 
             <section className="space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-ink-faint">Siparişler ({orders.length})</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-ink-faint">Siparişler ({orders.length})</h3>
+                {addOrderButton}
+              </div>
               {orders.length === 0 && <p className="text-sm text-ink-faint">Henüz sipariş yok.</p>}
               {orders.map((order) => (
                 <OrderBlock key={order._id} order={order} currency={currency} />
@@ -334,6 +352,12 @@ function OrderBlock({ order, currency }) {
       <div className="flex items-center gap-2 text-sm">
         <span className="font-bold text-ink">#{order.orderNumber}</span>
         <span className="text-xs text-ink-faint">{formatTimeTR(order.createdAt)}</span>
+        {order.source === 'waiter' && (
+          <span className="inline-flex items-center gap-1 text-xs text-sky-700 min-w-0" title="Siparişi personel girdi">
+            <UserRound className="w-3 h-3 shrink-0" />
+            <span className="truncate">{order.createdBy?.name ? `${order.createdBy.name} girdi` : 'Garson'}</span>
+          </span>
+        )}
         <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-ink-soft">
           <span className={`w-1.5 h-1.5 rounded-full ${meta?.dotClass || 'bg-ink-faint'}`} />
           {meta?.shortLabel || order.status}

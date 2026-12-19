@@ -2,6 +2,7 @@ import { Order, Payment, Restaurant, Table, WaiterCall } from '../models/index.j
 import { AppError } from '../utils/AppError.js';
 import { ok } from '../utils/response.js';
 import { createOrder, listOrders, updateOrderStatus } from '../services/order.service.js';
+import { getMenuCategories } from '../services/menu.service.js';
 import { closeSession, getActiveSession } from '../services/session.service.js';
 import { recordManualPayment, refundPayment } from '../services/payment.service.js';
 import { updateWaiterCall } from '../services/waiterCall.service.js';
@@ -17,12 +18,22 @@ export async function getOrders(req, res) {
 export async function getOrder(req, res) {
   const order = await Order.findOne({ _id: req.params.id, restaurant: req.restaurantId })
     .populate('table', 'number name area')
+    .populate('createdBy', 'name')
     .populate('statusHistory.changedBy', 'name role');
   if (!order) throw AppError.notFound('Sipariş bulunamadı.');
   ok(res, order);
 }
 
-/** Garsonun masa adına sipariş girmesi */
+/** GET /menu — personelin sipariş ekranı için müşteri menüsüyle aynı liste */
+export async function getMenu(req, res) {
+  const [categories, restaurant] = await Promise.all([
+    getMenuCategories(req.restaurantId),
+    Restaurant.findById(req.restaurantId).select('settings.serviceChargePercent').lean(),
+  ]);
+  ok(res, { categories, serviceChargePercent: restaurant?.settings?.serviceChargePercent || 0 });
+}
+
+/** Garsonun masa adına sipariş girmesi (telefonu olmayan müşteri). Fiyat sunucuda hesaplanır. */
 export async function createStaffOrder(req, res) {
   const [table, restaurant] = await Promise.all([
     Table.findOne({ _id: req.body.tableId, restaurant: req.restaurantId, isActive: true }),
@@ -36,7 +47,7 @@ export async function createStaffOrder(req, res) {
     items: req.body.items,
     customerNote: req.body.customerNote,
     source: 'waiter',
-    createdBy: req.user._id,
+    createdBy: req.user,
   });
   ok(res, result, 201);
 }
@@ -92,7 +103,7 @@ export async function getTableSession(req, res) {
   if (!session) return ok(res, { table, session: null, orders: [], payments: [] });
 
   const [orders, payments] = await Promise.all([
-    Order.find({ session: session._id }).sort({ createdAt: 1 }).lean(),
+    Order.find({ session: session._id }).sort({ createdAt: 1 }).populate('createdBy', 'name').lean(),
     Payment.find({ session: session._id }).sort({ createdAt: 1 }).populate('receivedBy', 'name').lean(),
   ]);
   ok(res, { table, session, orders, payments });

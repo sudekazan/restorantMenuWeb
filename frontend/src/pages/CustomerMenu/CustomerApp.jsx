@@ -14,6 +14,8 @@ import { publicApi } from '../../lib/api.js';
 import { createCustomerSocket, emitWithAck, reconnectOnResume } from '../../lib/socket.js';
 import { formatKurus, ORDER_STATUS_META } from '../../lib/format.js';
 import { useToast } from '../../components/ui/ToastProvider.jsx';
+import { addCartItem, cartToOrderItems } from '../../lib/cart.js';
+import { applyAvailability } from '../../lib/menu.js';
 import MenuTab from './MenuTab.jsx';
 import ProductModal from './ProductModal.jsx';
 import CartTab from './CartTab.jsx';
@@ -239,14 +241,7 @@ export default function CustomerApp() {
     });
 
     socket.on('product:availability', ({ productId, isAvailable }) => {
-      setCategories((prev) =>
-        prev.map((cat) => ({
-          ...cat,
-          products: (cat.products || []).map((p) =>
-            p._id === productId ? { ...p, isAvailable } : p
-          ),
-        }))
-      );
+      setCategories((prev) => applyAvailability(prev, productId, isAvailable));
     });
 
     return () => {
@@ -259,36 +254,7 @@ export default function CustomerApp() {
   /* ---------- SEPET İŞLEMLERİ ---------- */
   const handleAddToCart = useCallback(
     ({ product, quantity, unitPrice, selectedOptions = [], optionSummary = [], note = '' }) => {
-      const signature = JSON.stringify({
-        productId: product._id,
-        options: selectedOptions,
-        note,
-      });
-
-      setCart((prev) => {
-        const existingIdx = prev.findIndex((i) => i.signature === signature);
-        if (existingIdx > -1) {
-          const updated = [...prev];
-          updated[existingIdx] = {
-            ...updated[existingIdx],
-            quantity: updated[existingIdx].quantity + quantity,
-          };
-          return updated;
-        }
-        return [
-          ...prev,
-          {
-            cartItemId: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-            signature,
-            product: { _id: product._id, name: product.name, imageUrl: product.imageUrl },
-            quantity,
-            unitPrice,
-            selectedOptions,
-            optionSummary,
-            note,
-          },
-        ];
-      });
+      setCart((prev) => addCartItem(prev, { product, quantity, unitPrice, selectedOptions, optionSummary, note }));
 
       toast({
         title: `${product.name} sepete eklendi`,
@@ -331,12 +297,7 @@ export default function CustomerApp() {
     setSubmittingOrder(true);
     try {
       const payload = {
-        items: cart.map((i) => ({
-          product: i.product._id,
-          quantity: i.quantity,
-          selectedOptions: i.selectedOptions,
-          ...(i.note && { note: i.note }),
-        })),
+        items: cartToOrderItems(cart),
         ...(customerNote && { customerNote }),
       };
 

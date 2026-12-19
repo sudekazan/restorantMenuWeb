@@ -1,4 +1,5 @@
-import { Category, Order, Payment, Product } from '../models/index.js';
+import { Order, Payment } from '../models/index.js';
+import { getMenuCategories } from '../services/menu.service.js';
 import { ok } from '../utils/response.js';
 import { getActiveSession, resolveTableByToken } from '../services/session.service.js';
 import { createOrder } from '../services/order.service.js';
@@ -53,19 +54,10 @@ export async function getTableInfo(req, res) {
 export async function getMenu(req, res) {
   const { restaurant } = await resolveTableByToken(req.params.qrToken);
 
-  const [categories, products] = await Promise.all([
-    Category.find({ restaurant: restaurant._id, isActive: true }).sort({ sortOrder: 1, name: 1 }).select('name slug icon imageUrl description').lean(),
-    Product.find({ restaurant: restaurant._id, isActive: true })
-      .sort({ sortOrder: 1, name: 1 })
-      .select('-restaurant -imagePublicId -isActive -createdAt -updatedAt -__v')
-      .lean(),
-  ]);
-
-  const byCategory = new Map(categories.map((c) => [c._id.toString(), { ...c, products: [] }]));
-  for (const p of products) byCategory.get(p.category.toString())?.products.push(p);
+  const categories = await getMenuCategories(restaurant._id);
 
   res.set('Cache-Control', 'public, max-age=30');
-  ok(res, { restaurant: publicRestaurant(restaurant), categories: [...byCategory.values()].filter((c) => c.products.length) });
+  ok(res, { restaurant: publicRestaurant(restaurant), categories });
 }
 
 /** POST /public/t/:qrToken/orders */

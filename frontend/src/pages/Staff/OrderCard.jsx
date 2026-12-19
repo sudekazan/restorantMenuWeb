@@ -61,8 +61,9 @@ export default function OrderCard({
             {order.table?.area && <span className="truncate">{order.table.area}</span>}
             <span>{formatTimeTR(order.createdAt)}</span>
             {order.source === 'waiter' && (
-              <span className="inline-flex items-center gap-1 text-sky-700">
-                <UserRound className="w-3 h-3" /> Garson
+              <span className="inline-flex items-center gap-1 text-sky-700 min-w-0" title="Siparişi personel girdi">
+                <UserRound className="w-3 h-3 shrink-0" />
+                <span className="truncate">{order.createdBy?.name ? `${order.createdBy.name} girdi` : 'Garson'}</span>
               </span>
             )}
           </div>

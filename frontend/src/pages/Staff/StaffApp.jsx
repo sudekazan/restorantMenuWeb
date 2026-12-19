@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router';
-import { ChefHat, LayoutGrid, LogOut, PackageCheck, Volume2, VolumeX, Wifi, WifiOff, ClipboardList } from 'lucide-react';
+import { ChefHat, ClipboardList, LayoutGrid, LogOut, PackageCheck, SquarePlus, Volume2, VolumeX, Wifi, WifiOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../components/ui/ToastProvider.jsx';
 import { authApi, staffApi } from '../../lib/api.js';
@@ -12,6 +12,7 @@ import KanbanBoard from './KanbanBoard.jsx';
 import WaiterCallsBar from './WaiterCallsBar.jsx';
 import TableMap from './TableMap.jsx';
 import ProductAvailability from './ProductAvailability.jsx';
+import StaffOrderEntry from './StaffOrderEntry.jsx';
 
 const HIGHLIGHT_MS = 12000;
 const ACTIVE_ORDER_STATUSES = ['new', 'preparing', 'ready'];
@@ -27,6 +28,8 @@ function roleCan(role) {
     takePayment: ['admin', 'manager', 'cashier', 'waiter'].includes(role),
     refund: ['admin', 'manager', 'cashier'].includes(role),
     manageProducts: ['admin', 'manager', 'kitchen'].includes(role),
+    // Telefonu olmayan müşteri için masaya sipariş girme (backend: orderEntryRoles)
+    enterOrder: ['admin', 'manager', 'waiter', 'cashier'].includes(role),
   };
 }
 
@@ -149,7 +152,9 @@ export default function StaffApp() {
       const itemCount = (order.items || []).reduce((sum, i) => sum + (i.quantity || 0), 0);
       notify({
         title: `Yeni Sipariş #${order.orderNumber}`,
-        description: `${tableLabel(order.table)} · ${itemCount} ürün${order.source === 'waiter' ? ' · Garson girişi' : ''}`,
+        description: `${tableLabel(order.table)} · ${itemCount} ürün${
+          order.source === 'waiter' ? ` · ${order.createdBy?.name ? `${order.createdBy.name} girdi` : 'Garson girişi'}` : ''
+        }`,
         variant: 'warning',
         duration: 6000,
       });
@@ -306,6 +311,7 @@ export default function StaffApp() {
   const tabs = [
     { to: '/staff/orders', label: 'Siparişler', icon: ClipboardList, badge: activeOrderCount },
     { to: '/staff/tables', label: 'Masalar', icon: LayoutGrid, badge: awaitingPaymentCount, badgeTone: 'rose' },
+    ...(can.enterOrder ? [{ to: '/staff/new-order', label: 'Sipariş Gir', icon: SquarePlus }] : []),
     ...(can.manageProducts ? [{ to: '/staff/products', label: 'Ürünler', icon: PackageCheck }] : []),
   ];
 
@@ -326,13 +332,13 @@ export default function StaffApp() {
               </div>
             </div>
 
-            <nav className="order-last w-full sm:order-none sm:w-auto flex gap-1 bg-muted border border-line rounded-2xl p-1">
+            <nav className="order-last w-full sm:order-none sm:w-auto flex gap-0.5 sm:gap-1 overflow-x-auto no-scrollbar bg-muted border border-line rounded-2xl p-1">
               {tabs.map(({ to, label, icon: Icon, badge, badgeTone }) => (
                 <NavLink
                   key={to}
                   to={to}
                   className={({ isActive }) =>
-                    `flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition ${
+                    `flex-1 sm:flex-none inline-flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition ${
                       isActive ? 'bg-card text-ink shadow-sm' : 'text-ink-soft hover:text-ink'
                     }`
                   }
@@ -414,6 +420,7 @@ export default function StaffApp() {
               <Route index element={<Navigate to="/staff/orders" replace />} />
               <Route path="orders" element={<KanbanBoard />} />
               <Route path="tables" element={<TableMap />} />
+              {can.enterOrder && <Route path="new-order" element={<StaffOrderEntry />} />}
               {can.manageProducts && <Route path="products" element={<ProductAvailability />} />}
               <Route path="*" element={<Navigate to="/staff/orders" replace />} />
             </Routes>

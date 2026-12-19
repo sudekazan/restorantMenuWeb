@@ -1,4 +1,4 @@
-import { Counter, Order, Product, TableSession } from '../models/index.js';
+import { Category, Counter, Order, Product, TableSession } from '../models/index.js';
 import { ORDER_TRANSITIONS, SUPERVISOR_ROLES, transitionKind } from '../models/Order.js';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
@@ -12,7 +12,15 @@ import { getOrCreateActiveSession, recalculateSession } from './session.service.
  */
 export async function buildOrderItems(restaurantId, inputItems) {
   const ids = [...new Set(inputItems.map((i) => i.product))];
-  const products = await Product.find({ _id: { $in: ids }, restaurant: restaurantId, isActive: true });
+  const found = await Product.find({ _id: { $in: ids }, restaurant: restaurantId, isActive: true });
+  // Pasif kategorideki ürün menüde görünmez; eski bir sepetten de sipariş edilemesin
+  const activeCategories = await Category.find({
+    _id: { $in: [...new Set(found.map((p) => p.category.toString()))] },
+    restaurant: restaurantId,
+    isActive: true,
+  }).distinct('_id');
+  const activeCategoryIds = new Set(activeCategories.map(String));
+  const products = found.filter((p) => activeCategoryIds.has(p.category.toString()));
   const byId = new Map(products.map((p) => [p.id, p]));
 
   return inputItems.map((input) => {
@@ -65,7 +73,10 @@ export async function buildOrderItems(restaurantId, inputItems) {
   });
 }
 
-/** Sipariş oluşturur: doğrula -> oturum aç/bul -> numara al -> kaydet -> toplamları güncelle -> yayınla */
+/**
+ * Sipariş oluşturur: doğrula -> oturum aç/bul -> numara al -> kaydet -> toplamları güncelle -> yayınla.
+ * Müşteri (QR) ve personel siparişi aynı yoldan geçer. createdBy: siparişi giren personel ({ _id, name }).
+ */
 export async function createOrder({ restaurant, table, items, customerNote, source = 'qr', createdBy }) {
   // Önce doğrulama: hatalı sepet boş bir oturum açıp masayı "dolu" göstermesin
   const orderItems = await buildOrderItems(restaurant._id, items);
@@ -86,7 +97,7 @@ export async function createOrder({ restaurant, table, items, customerNote, sour
     totalAmount: subtotal + serviceCharge,
     customerNote,
     source,
-    createdBy,
+    createdBy: createdBy?._id,
     kanbanPosition: Date.now(), // yeni siparişler kolonun sonuna düşer
   });
 
@@ -94,7 +105,10 @@ export async function createOrder({ restaurant, table, items, customerNote, sour
   const updatedSession = await recalculateSession(session._id);
 
   const payload = { ...order.toObject(), table: { _id: table._id, number: table.number, name: table.name, area: table.area } };
-  emitToStaff(restaurant._id, EVENTS.ORDER_NEW, payload);
+  delete payload.createdBy;
+  const staffPayload = { ...payload, createdBy: createdBy ? { _id: createdBy._id, name: createdBy.name } : undefined };
+  emitToStaff(restaurant._id, EVENTS.ORDER_NEW, staffPayload);
+  // Müşteri ekranına personel bilgisi gitmez
   emitToCustomer({ tableId: table._id, sessionKey: session.sessionKey }, EVENTS.ORDER_NEW, payload);
 
   return { order, session: updatedSession };
@@ -192,5 +206,6 @@ export async function listOrders({ restaurantId, statuses, date }) {
   return Order.find(filter)
     .sort({ status: 1, kanbanPosition: 1 })
     .populate('table', 'number name area')
+    .populate('createdBy', 'name')
     .lean();
 }

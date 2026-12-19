@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Search, X, Plus, Clock, Sparkles, ShoppingBag } from 'lucide-react';
 import { formatKurus } from '../../lib/format.js';
+import { filterMenu } from '../../lib/menu.js';
 
 export default function MenuTab({
   categories = [],
@@ -14,23 +15,10 @@ export default function MenuTab({
   const [activeCategoryId, setActiveCategoryId] = useState('all');
   const [search, setSearch] = useState('');
 
-  const filteredCategories = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return categories
-      .filter((cat) => activeCategoryId === 'all' || cat._id === activeCategoryId)
-      .map((cat) => ({
-        ...cat,
-        products: (cat.products || []).filter((p) => {
-          if (!q) return true;
-          return (
-            p.name.toLowerCase().includes(q) ||
-            (p.description || '').toLowerCase().includes(q) ||
-            (p.tags || []).some((t) => t.toLowerCase().includes(q))
-          );
-        }),
-      }))
-      .filter((cat) => cat.products.length > 0);
-  }, [categories, activeCategoryId, search]);
+  const filteredCategories = useMemo(
+    () => filterMenu(categories, activeCategoryId, search),
+    [categories, activeCategoryId, search]
+  );
 
   const handleCardAction = (product, e) => {
     e.stopPropagation();

@@ -108,7 +108,9 @@ export const staffApi = {
   // Siparişler (Kanban)
   listOrders: ({ status, date } = {}) => apiFetch(`/staff/orders${toQuery({ status, date })}`, { auth: true }),
   getOrder: (id) => apiFetch(`/staff/orders/${id}`, { auth: true }),
-  createOrder: (payload) => apiFetch('/staff/orders', { method: 'POST', body: payload, auth: true }),
+  createOrder: ({ tableId, items, customerNote }) =>
+    apiFetch('/staff/orders', { method: 'POST', body: { tableId, items, customerNote }, auth: true }),
+  getMenu: () => apiFetch('/staff/menu', { auth: true }),
   updateOrderStatus: (id, { status, kanbanPosition, cancelReason }) =>
     apiFetch(`/staff/orders/${id}/status`, {
       method: 'PATCH',

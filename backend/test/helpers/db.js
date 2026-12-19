@@ -45,13 +45,14 @@ export async function createFixture({ price = 10000, settings = {} } = {}) {
     settings: { allowOnlinePayment: true, ...settings },
   });
   const table = await Table.create({ restaurant: restaurant._id, number: 1 });
+  const category = await Category.create({ restaurant: restaurant._id, name: 'İçecekler', slug: 'icecekler' });
   const product = await Product.create({
     restaurant: restaurant._id,
-    category: new mongoose.Types.ObjectId(),
+    category: category._id,
     name: 'Türk Kahvesi',
     price,
   });
-  return { restaurant, table, product };
+  return { restaurant, table, category, product };
 }
 
 /** Masaya sipariş verir (oturumu da açar). */

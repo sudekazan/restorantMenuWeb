@@ -22,11 +22,14 @@ router.use(protect, requireTenant, authorize(...STAFF_ROLES));
 // Garson da ödeme alır ve borcu olmayan masayı kapatır. İptal, teslimi geri alma ve
 // borcu kalan masayı zorla kapatma servis katmanında rolle denetlenir (SUPERVISOR_ROLES).
 const cashierRoles = authorize('admin', 'manager', 'cashier', 'waiter');
+// Telefonu olmayan müşteri için masaya sipariş girebilenler (mutfak giremez)
+const orderEntryRoles = authorize('admin', 'manager', 'waiter', 'cashier');
 const id = validate({ params: idParam });
 
 // Siparişler (Kanban)
 router.get('/orders', validate({ query: orderListQuery }), staff.getOrders);
-router.post('/orders', authorize('admin', 'manager', 'waiter'), validate({ body: staffOrderSchema }), staff.createStaffOrder);
+router.get('/menu', orderEntryRoles, staff.getMenu);
+router.post('/orders', orderEntryRoles, validate({ body: staffOrderSchema }), staff.createStaffOrder);
 router.get('/orders/:id', id, staff.getOrder);
 router.patch('/orders/:id/status', validate({ params: idParam, body: orderStatusSchema }), staff.patchOrderStatus);
 

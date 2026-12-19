@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { BellRing, Clock, LayoutGrid, Loader2, Users } from 'lucide-react';
 import { CALL_TYPE_LABELS, TABLE_STATUS_META, formatElapsed, formatKurus } from '../../lib/format.js';
 import { useNow } from '../../hooks/useNow.js';
@@ -11,7 +12,10 @@ export default function TableMap() {
   const { tables, calls, loading, currency, highlighted } = useStaff();
   const now = useNow(30000);
   const [area, setArea] = useState('all');
-  const [openTableId, setOpenTableId] = useState(null);
+  // ?table=<id>: sipariş ekranından dönünce o masanın çekmecesi açık gelsin
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openTableId = searchParams.get('table');
+  const setOpenTableId = (id) => setSearchParams(id ? { table: String(id) } : {}, { replace: true });
 
   const areas = useMemo(() => [...new Set(tables.map((t) => t.area || 'Salon'))], [tables]);
 
