@@ -35,3 +35,4 @@ Müşteri masadaki QR'ı okutur, menüden sipariş verir, garson çağırır ve 
 - 2026-11-16: Gerçek kullanıcı olmadığı için iyzico'ya bağlanmayacak ve yayına alınmayacak; proje kullanılacağı zaman yayınlanacak. O zamana kadar sahte ödeme yeterli. Karanlık mod şimdilik yapılmayacak.
 - 2026-12-13: Sipariş iptali, teslim edilmiş siparişi geri alma ve ödenmemiş masayı zorla kapatma yalnız admin, manager ve cashier rollerinde; zorla kapatmada neden zorunlu.
 - 2026-12-18: Testler node:test ile ve gerçek MongoDB'de; lint ESLint ile; Node 24; KVKK metni taslak, yayından önce hukukçuya onaylatılacak.
+- 2026-12-19: Müşteri bekleyen online ödemeyi iptal edebilir; kasada bekleyen online ödeme varken uyarı çıkar, kayıt engellenmez; yarım kalan iadede iade edilen kısım düşülerek sayılır; takılı iade yalnız işaretlenir, otomatik yeniden denenmez; sipariş aşama atlama serbest.
