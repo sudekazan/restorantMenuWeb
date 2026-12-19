@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+// zod'un kendi hata metinleri Türkçe olsun (özel mesajlarımız aynı kalır). Tüm validator modülleri bu dosyayı yükler.
+z.config(z.locales.tr());
+
 export const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Geçersiz ID formatı.');
 export const idParam = z.object({ id: objectId });
 export const qrTokenParam = z.object({ qrToken: z.string().regex(/^[a-f\d]{32}$/i, 'Geçersiz QR kod.') });
