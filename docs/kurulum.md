@@ -152,7 +152,7 @@ Tam liste ve açıklamalar iki örnek dosyada:
 | `STORAGE_DRIVER` | Görseller nerede | Not |
 |---|---|---|
 | `local` (varsayılan) | `uploads` Docker birimi, `/uploads/products/...` adresinden sunulur | Yedekleme betikleri bu klasörü de alır. |
-| `s3` | S3 uyumlu bir kova (Cloudflare R2, AWS S3, MinIO) | `@aws-sdk/client-s3` paketi kurulu olmalı. Ürünün adres alanına kovanın tam adresi yazılır. |
+| `s3` | S3 uyumlu bir kova (Cloudflare R2, AWS S3, MinIO) | Paket (`@aws-sdk/client-s3`) projede kurulu, yalnız bu modda yüklenir. Ürünün adres alanına kovanın tam adresi yazılır. |
 
 S3 için gerekenler: `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL`; isteğe bağlı olarak `S3_ENDPOINT`, `S3_REGION` (varsayılan `auto`), `S3_KEY_PREFIX`, `S3_FORCE_PATH_STYLE`.
 

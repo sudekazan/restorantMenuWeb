@@ -307,3 +307,50 @@ describe('Depolama ortam ayarları (açılış kontrolü)', () => {
     assert.match(full.out, /ACILDI/);
   });
 });
+
+describe('Gerçek @aws-sdk/client-s3 istemcisi (yerel sahte S3 sunucusuna)', () => {
+  test('PUT ve DELETE istekleri doğru kova, anahtar, tür ve içerikle gider', async () => {
+    const http = await import('http');
+    const { createAwsClientLoader } = await import('../src/storage/s3.js');
+    const requests = [];
+    const fake = http.createServer((req, res) => {
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
+      req.on('end', () => {
+        requests.push({ method: req.method, url: req.url, type: req.headers['content-type'], auth: req.headers.authorization, body: Buffer.concat(chunks) });
+        res.writeHead(req.method === 'DELETE' ? 204 : 200, { ETag: '"x"' });
+        res.end();
+      });
+    });
+    await new Promise((resolve) => fake.listen(0, '127.0.0.1', resolve));
+    try {
+      const storage = createS3Storage({
+        bucket: 'menu',
+        publicUrl: 'http://cdn.local/menu',
+        client: createAwsClientLoader({
+          region: 'auto',
+          endpoint: `http://127.0.0.1:${fake.address().port}`,
+          accessKeyId: 'deneme',
+          secretAccessKey: 'deneme-gizli',
+          forcePathStyle: true,
+        }),
+      });
+      await storage.init();
+      const stored = await storage.save({ name: 'f.png', body: PNG, contentType: 'image/png' });
+      assert.equal(stored.url, 'http://cdn.local/menu/products/f.png');
+      await storage.remove('f.png');
+
+      assert.equal(requests.length, 2);
+      const [put, del] = requests;
+      assert.equal(put.method, 'PUT');
+      assert.match(put.url, /^\/menu\/products\/f\.png(\?|$)/);
+      assert.equal(put.type, 'image/png');
+      assert.ok(put.body.includes(PNG), 'gövde görselin baytlarını içermeli');
+      assert.match(put.auth, /^AWS4-HMAC-SHA256 Credential=deneme\//);
+      assert.equal(del.method, 'DELETE');
+      assert.match(del.url, /^\/menu\/products\/f\.png(\?|$)/);
+    } finally {
+      await new Promise((resolve) => fake.close(resolve));
+    }
+  });
+});
