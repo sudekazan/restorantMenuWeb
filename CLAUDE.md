@@ -18,6 +18,9 @@ Müşteri masadaki QR'ı okutur, menüden sipariş verir, garson çağırır ve 
 - Backend testleri `node:test` ile, `backend/test/` altında: `npm --prefix backend test`. Gerçek MongoDB ister; adres `MONGODB_TEST_URI` (varsayılan `mongodb://127.0.0.1:27017/qr_restaurant_test`, adı `_test` ile bitmeyen veritabanında çalışmaz).
 - Lint: `npm --prefix backend run lint`, `npm --prefix frontend run lint`. CI (`.github/workflows/ci.yml`) her push'ta lint, backend testleri ve frontend build'ini çalıştırır.
 - Frontend'de test yok; değişiklikten sonra `npm --prefix frontend run build` ile derlendiğini doğrula, sonra tarayıcıda dene.
+- Docker: `cp .env.example .env`, sonra `docker compose up -d --build` (site `http://localhost:8080`). Kök `.env` compose içindir, `backend/.env`'den ayrıdır. Sunucu kurulumu, güncelleme ve geri alma: `docs/kurulum.md`.
+- Yedek: `MONGODB_URI=... npm --prefix backend run backup` (Docker'da `docker compose run --rm backup /scripts/backup.sh`); geri yükleme `npm --prefix backend run restore -- <dosya.tar>`. Adı `_test` ile bitmeyen veritabanına `--yes` olmadan yüklemez; geliştirme veritabanına deneme amaçlı geri yükleme yapma.
+- Görsel depolama `STORAGE_DRIVER` ile seçilir: `local` (varsayılan) ya da `s3` (`src/storage/`). iyzico sandbox denemesi: `docs/iyzico-sandbox.md`.
 
 - Git deposu: `https://github.com/sudekazan/restorantMenuWeb.git`, ana dal `main`.
 
