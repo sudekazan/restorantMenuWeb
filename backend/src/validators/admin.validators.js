@@ -60,3 +60,12 @@ export const reportQuery = z
   .refine((v) => !v.from || !v.to || dayIndex(v.to) - dayIndex(v.from) + 1 <= REPORT_MAX_DAYS, {
     message: `Rapor aralığı en fazla ${REPORT_MAX_DAYS} gün olabilir.`,
   });
+
+/** Kontrol gerektiren ödemeyi "çözüldü" diye kapatırken ne yapıldığı (ör. "iyzico panelinden iade edildi"). */
+export const paymentAttentionResolveSchema = z.object({
+  note: z
+    .string({ error: 'Not zorunludur.' })
+    .trim()
+    .min(5, 'Not en az 5 karakter olmalı.')
+    .max(500, 'Not en fazla 500 karakter olabilir.'),
+});

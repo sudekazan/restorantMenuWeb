@@ -17,6 +17,7 @@ import {
 } from '../validators/menu.validators.js';
 import { tableBulkCreateSchema, tableCreateSchema, tableQrPdfQuery, tableUpdateSchema } from '../validators/table.validators.js';
 import {
+  paymentAttentionResolveSchema,
   reportQuery,
   restaurantIyzicoSchema,
   restaurantUpdateSchema,
@@ -74,5 +75,10 @@ router.delete('/users/:id', ownerOnly, id, admin.deactivateUser);
 // Raporlar
 router.get('/reports/summary', validate({ query: reportQuery }), admin.getSummary);
 router.get('/payments/attention', admin.getPaymentsNeedingAttention);
+router.post(
+  '/payments/:id/attention/resolve',
+  validate({ params: idParam, body: paymentAttentionResolveSchema }),
+  admin.resolvePaymentAttentionHandler
+);
 
 export default router;

@@ -78,6 +78,16 @@ const paymentSchema = new mongoose.Schema(
     refundStuck: { type: Boolean, default: false },
     refundStuckAt: Date,
 
+    // Yönetici "kontrol gerektiren ödeme" uyarısını elle kapattı. Para durumu (status, tutarlar) değişmez;
+    // yalnız uyarı listesinden kalkar. `status`: kapatıldığı andaki ödeme durumu (ödeme sonra başka bir
+    // uyarı durumuna geçerse uyarı yeniden görünür).
+    attentionResolved: {
+      at: Date,
+      by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      note: { type: String, trim: true, maxlength: 500 },
+      status: { type: String, enum: PAYMENT_STATES },
+    },
+
     // İyzico alanları (sadece online_card)
     iyzico: {
       conversationId: { type: String, index: true, sparse: true }, // bizim ürettiğimiz eşsiz ID

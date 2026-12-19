@@ -4,7 +4,7 @@ import { encryptSecret } from '../utils/crypto.js';
 import { toDotPaths } from '../utils/text.js';
 import { ok } from '../utils/response.js';
 import { getSummaryReport } from '../services/report.service.js';
-import { listPaymentsNeedingAttention } from '../services/payment.service.js';
+import { listPaymentsNeedingAttention, resolvePaymentAttention } from '../services/payment.service.js';
 
 /* ================= RESTORAN AYARLARI ================= */
 
@@ -76,4 +76,17 @@ export async function getSummary(req, res) {
 /** GET /admin/payments/attention: takılı iade, yarım kalan iade ve fazla ödemeler */
 export async function getPaymentsNeedingAttention(req, res) {
   ok(res, await listPaymentsNeedingAttention(req.restaurantId));
+}
+
+/** POST /admin/payments/:id/attention/resolve { note }: uyarıyı kapatır, para durumu değişmez */
+export async function resolvePaymentAttentionHandler(req, res) {
+  ok(
+    res,
+    await resolvePaymentAttention({
+      paymentId: req.params.id,
+      restaurantId: req.restaurantId,
+      userId: req.user._id,
+      note: req.body.note,
+    })
+  );
 }
