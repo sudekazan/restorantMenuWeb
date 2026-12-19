@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { NavLink, Navigate, Route, Routes } from 'react-router';
 import { ChefHat, LayoutGrid, LogOut, PackageCheck, Volume2, VolumeX, Wifi, WifiOff, ClipboardList } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../components/ui/ToastProvider.jsx';
@@ -304,9 +304,9 @@ export default function StaffApp() {
   );
 
   const tabs = [
-    { to: 'orders', label: 'Siparişler', icon: ClipboardList, badge: activeOrderCount },
-    { to: 'tables', label: 'Masalar', icon: LayoutGrid, badge: awaitingPaymentCount, badgeTone: 'rose' },
-    ...(can.manageProducts ? [{ to: 'products', label: 'Ürünler', icon: PackageCheck }] : []),
+    { to: '/staff/orders', label: 'Siparişler', icon: ClipboardList, badge: activeOrderCount },
+    { to: '/staff/tables', label: 'Masalar', icon: LayoutGrid, badge: awaitingPaymentCount, badgeTone: 'rose' },
+    ...(can.manageProducts ? [{ to: '/staff/products', label: 'Ürünler', icon: PackageCheck }] : []),
   ];
 
   return (
@@ -411,11 +411,11 @@ export default function StaffApp() {
             </div>
           ) : (
             <Routes>
-              <Route index element={<Navigate to="orders" replace />} />
+              <Route index element={<Navigate to="/staff/orders" replace />} />
               <Route path="orders" element={<KanbanBoard />} />
               <Route path="tables" element={<TableMap />} />
               {can.manageProducts && <Route path="products" element={<ProductAvailability />} />}
-              <Route path="*" element={<Navigate to="orders" replace />} />
+              <Route path="*" element={<Navigate to="/staff/orders" replace />} />
             </Routes>
           )}
         </main>

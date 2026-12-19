@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router';
 import { QrCode, Smartphone, ChefHat, ShieldCheck, ArrowRight } from 'lucide-react';
 
 export default function HomeLanding() {

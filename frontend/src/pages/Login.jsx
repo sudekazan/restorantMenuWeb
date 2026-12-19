@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { ChefHat, Eye, EyeOff, Loader2, LogIn } from 'lucide-react';
 import { defaultPathForRole, useAuth } from '../context/AuthContext.jsx';
 
@@ -11,9 +11,15 @@ const DEMO_ACCOUNTS = [
   { label: 'Kasa', email: 'kasa@demo.com', password: 'Kasa1234!' },
 ];
 
-/** Açık yönlendirme (open redirect) olmasın diye yalnızca uygulama içi yollara izin verilir. */
+/**
+ * Açık yönlendirme (open redirect) olmasın diye yalnızca uygulama içi yollara izin verilir.
+ * Tarayıcı "\" işaretini "/" sayar ve sekme/satır sonunu adresten siler; "/\x" ya da "/\t/x"
+ * gibi adresler "//x"e (başka siteye) dönüşebileceği için ters bölü ve kontrol karakteri reddedilir.
+ */
+// eslint-disable-next-line no-control-regex
+const UNSAFE_NEXT_CHARS = /[\\\u0000-\u001f\u007f]/;
 function safeNext(raw) {
-  if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return null;
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || UNSAFE_NEXT_CHARS.test(raw)) return null;
   return raw;
 }
 

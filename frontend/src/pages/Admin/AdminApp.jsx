@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router';
 import { BarChart3, ChefHat, ClipboardList, LogOut, QrCode, Settings, Users, UtensilsCrossed } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { ROLE_LABELS } from '../../lib/format.js';
@@ -80,7 +80,7 @@ export default function AdminApp() {
         {/* Mobil / tablet: yatay kaydırılan sekme çubuğu */}
         <nav ref={mobileNavRef} aria-label="Yönetim bölümleri" className="lg:hidden flex gap-1 overflow-x-auto px-4 pb-2">
           {sections.map(({ path, label, icon: Icon }) => (
-            <NavLink key={path} to={path} className={navClass}>
+            <NavLink key={path} to={`/admin/${path}`} className={navClass}>
               <Icon className="w-4 h-4" aria-hidden="true" />
               <span>{label}</span>
             </NavLink>
@@ -93,7 +93,7 @@ export default function AdminApp() {
         <aside className="hidden lg:flex w-60 shrink-0 flex-col gap-1 bg-card border-r border-line p-3 overflow-y-auto">
           <nav aria-label="Yönetim bölümleri" className="flex flex-col gap-1">
             {sections.map(({ path, label, icon: Icon }) => (
-              <NavLink key={path} to={path} className={navClass}>
+              <NavLink key={path} to={`/admin/${path}`} className={navClass}>
                 <Icon className="w-4 h-4" aria-hidden="true" />
                 <span>{label}</span>
               </NavLink>
@@ -104,11 +104,11 @@ export default function AdminApp() {
         <main className="flex-1 min-w-0 overflow-y-auto">
           <div className="max-w-5xl mx-auto px-4 lg:px-6 py-5">
             <Routes>
-              <Route index element={<Navigate to={fallback} replace />} />
+              <Route index element={<Navigate to={`/admin/${fallback}`} replace />} />
               {sections.map(({ path, element }) => (
                 <Route key={path} path={path} element={element} />
               ))}
-              <Route path="*" element={<Navigate to={fallback} replace />} />
+              <Route path="*" element={<Navigate to={`/admin/${fallback}`} replace />} />
             </Routes>
           </div>
         </main>
