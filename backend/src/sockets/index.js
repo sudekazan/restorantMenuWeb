@@ -1,7 +1,7 @@
 import { Server } from 'socket.io';
 import { env } from '../config/env.js';
 import { TableSession, User } from '../models/index.js';
-import { STAFF_ROLES } from '../middlewares/auth.js';
+import { STAFF_ROLES, assertRestaurantActive } from '../middlewares/auth.js';
 import { verifyToken } from '../utils/jwt.js';
 import { AppError } from '../utils/AppError.js';
 import { objectId, qrTokenParam } from '../validators/common.js';
@@ -43,6 +43,7 @@ async function authenticateStaffSocket(socket, rawToken) {
   if (!user.restaurant || !STAFF_ROLES.includes(user.role)) {
     throw AppError.forbidden('Personel yetkisi bulunamadı.');
   }
+  await assertRestaurantActive(user);
 
   const restaurantId = user.restaurant.toString();
   socket.data.staff = {

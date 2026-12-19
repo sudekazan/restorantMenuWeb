@@ -5,10 +5,12 @@ const AuthContext = createContext(null);
 
 export const STAFF_ROLES = Object.freeze(['admin', 'manager', 'waiter', 'kitchen', 'cashier']);
 export const ADMIN_ROLES = Object.freeze(['admin', 'manager']);
+/** Restorana bağlı olmayan platform yöneticisi (restoran açar, askıya alır). */
+export const PLATFORM_ROLES = Object.freeze(['super_admin']);
 
 /** Girişten sonra rol bazlı varsayılan ekran. */
-export function defaultPathForRole() {
-  return '/staff';
+export function defaultPathForRole(role) {
+  return PLATFORM_ROLES.includes(role) ? '/platform' : '/staff';
 }
 
 /**

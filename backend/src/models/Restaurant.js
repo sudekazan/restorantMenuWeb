@@ -47,6 +47,10 @@ const restaurantSchema = new mongoose.Schema(
     },
 
     isActive: { type: Boolean, default: true },
+    // Platform yöneticisi (super_admin) askıya aldığında doldurulur; yeniden açılınca temizlenir.
+    suspendedAt: Date,
+    suspendedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    suspendedReason: { type: String, trim: true, maxlength: 300 },
   },
   { timestamps: true }
 );

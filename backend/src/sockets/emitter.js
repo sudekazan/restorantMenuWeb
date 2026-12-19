@@ -28,6 +28,13 @@ export const EVENTS = Object.freeze({
   PRODUCT_AVAILABILITY: 'product:availability',
 });
 
+/** Askıya alınan restoranın açık personel ve müşteri soket bağlantılarını keser. */
+export function disconnectRestaurantSockets(restaurantId) {
+  if (!io || !restaurantId) return;
+  const id = restaurantId.toString();
+  io.in([ROOMS.staff(id), ROOMS.publicMenu(id)]).disconnectSockets(true);
+}
+
 export function emitToStaff(restaurantId, event, payload) {
   if (!io || !restaurantId) return;
   io.to(ROOMS.staff(restaurantId.toString())).emit(event, payload);

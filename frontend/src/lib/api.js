@@ -45,8 +45,11 @@ function toApiError(res, json) {
   return err;
 }
 
-function notifyUnauthorized(auth, status) {
-  if (auth && status === 401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+// Restoran askıya alınınca (403 RESTAURANT_INACTIVE) da oturum kapanır
+function notifyUnauthorized(auth, status, code) {
+  if (auth && (status === 401 || (status === 403 && code === 'RESTAURANT_INACTIVE'))) {
+    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+  }
 }
 
 export async function apiFetch(path, { method = 'GET', body, headers = {}, auth = false, isForm = false } = {}) {
@@ -60,7 +63,7 @@ export async function apiFetch(path, { method = 'GET', body, headers = {}, auth 
 
   const json = await res.json().catch(() => null);
   if (!res.ok || !json?.success) {
-    notifyUnauthorized(auth, res.status);
+    notifyUnauthorized(auth, res.status, json?.error?.code);
     throw toApiError(res, json);
   }
 
@@ -72,7 +75,7 @@ export async function apiFetchBlob(path, { auth = true } = {}) {
   const res = await fetch(`${API_PREFIX}${path}`, { headers: buildHeaders({ auth }) });
   if (!res.ok) {
     const json = await res.json().catch(() => null);
-    notifyUnauthorized(auth, res.status);
+    notifyUnauthorized(auth, res.status, json?.error?.code);
     throw toApiError(res, json);
   }
   return res.blob();
@@ -185,4 +188,16 @@ export const adminApi = {
   // Raporlar
   getReportSummary: ({ from, to } = {}) => apiFetch(`/admin/reports/summary${toQuery({ from, to })}`, { auth: true }),
   listPaymentsNeedingAttention: () => apiFetch('/admin/payments/attention', { auth: true }),
+  resolvePaymentAttention: (paymentId, note) =>
+    apiFetch(`/admin/payments/${paymentId}/attention/resolve`, { method: 'POST', body: { note }, auth: true }),
+};
+
+/* ---------- PLATFORM (super_admin) API ---------- */
+export const platformApi = {
+  listRestaurants: () => apiFetch('/platform/restaurants', { auth: true }),
+  createRestaurant: (payload) => apiFetch('/platform/restaurants', { method: 'POST', body: payload, auth: true }),
+  setRestaurantActive: (id, isActive) =>
+    apiFetch(`/platform/restaurants/${id}`, { method: 'PATCH', body: { isActive }, auth: true }),
+  createRestaurantAdmin: (id, payload) =>
+    apiFetch(`/platform/restaurants/${id}/admins`, { method: 'POST', body: payload, auth: true }),
 };

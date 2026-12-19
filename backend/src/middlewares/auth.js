@@ -1,8 +1,16 @@
-import { User } from '../models/index.js';
+import { Restaurant, User } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { verifyToken } from '../utils/jwt.js';
 
 export const STAFF_ROLES = ['admin', 'manager', 'waiter', 'kitchen', 'cashier'];
+
+/** Kullanıcının restoranı askıya alındıysa (isActive: false) 403 RESTAURANT_INACTIVE atar. */
+export async function assertRestaurantActive(user) {
+  if (!user.restaurant) return;
+  if (!(await Restaurant.exists({ _id: user.restaurant, isActive: true }))) {
+    throw AppError.forbidden('Restoran hesabı pasif durumda.', 'RESTAURANT_INACTIVE');
+  }
+}
 
 /** Bearer JWT doğrular, req.user ve req.restaurantId'yi doldurur. */
 export async function protect(req, _res, next) {
@@ -17,6 +25,8 @@ export async function protect(req, _res, next) {
   if (user.passwordChangedAt && payload.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
     throw AppError.unauthorized('Şifreniz değiştirildi, lütfen tekrar giriş yapın.', 'TOKEN_REVOKED');
   }
+
+  await assertRestaurantActive(user); // askıya alınan restoranın eski token'ları da kapanır
 
   req.user = user;
   req.restaurantId = user.restaurant ?? null;

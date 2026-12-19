@@ -1,38 +1,7 @@
 import { Restaurant, User } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { signToken } from '../utils/jwt.js';
-import { slugify } from '../utils/text.js';
 import { ok } from '../utils/response.js';
-
-async function uniqueRestaurantSlug(name) {
-  const base = slugify(name) || 'restoran';
-  let slug = base;
-  for (let i = 2; await Restaurant.exists({ slug }); i++) slug = `${base}-${i}`;
-  return slug;
-}
-
-/** SaaS kaydı: yeni restoran + sahibi (admin) */
-export async function registerRestaurant(req, res) {
-  const { restaurantName, name, email, password, phone } = req.body;
-  if (await User.exists({ email })) throw AppError.conflict('Bu e-posta adresi zaten kayıtlı.', 'EMAIL_TAKEN');
-
-  const restaurant = await Restaurant.create({
-    name: restaurantName,
-    slug: await uniqueRestaurantSlug(restaurantName),
-    email,
-    phone,
-  });
-
-  let user;
-  try {
-    user = await User.create({ restaurant: restaurant._id, name, email, password, phone, role: 'admin' });
-  } catch (err) {
-    await Restaurant.deleteOne({ _id: restaurant._id }); // telafi (compensation)
-    throw err;
-  }
-
-  ok(res, { token: signToken(user), user, restaurant }, 201);
-}
 
 export async function login(req, res) {
   const { email, password } = req.body;

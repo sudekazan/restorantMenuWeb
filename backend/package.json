@@ -11,6 +11,7 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "seed": "node scripts/seed.js",
+    "create-super-admin": "node scripts/create-super-admin.js",
     "lint": "eslint .",
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\""
   },
