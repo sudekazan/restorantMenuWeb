@@ -78,7 +78,7 @@ export default function OrderCard({
         {(order.items || []).map((item) => (
           <li key={item._id} className="text-sm">
             <div className="flex gap-2">
-              <span className="font-bold text-brand-600 tabular-nums shrink-0">{item.quantity}×</span>
+              <span className="font-bold text-brand-700 tabular-nums shrink-0">{item.quantity}×</span>
               <span className="font-medium text-ink">{item.name}</span>
             </div>
             {item.selectedOptions?.length > 0 && (

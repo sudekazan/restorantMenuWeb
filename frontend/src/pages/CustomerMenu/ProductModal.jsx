@@ -125,7 +125,7 @@ export default function ProductModal({ product, currency = 'TRY', onClose, onAdd
 
           <div className="flex items-start justify-between gap-3 pr-10">
             <h3 className="text-xl font-bold text-ink leading-snug">{product.name}</h3>
-            <span className="text-lg font-extrabold text-brand-600 shrink-0">
+            <span className="text-lg font-extrabold text-brand-700 shrink-0">
               {formatKurus(product.price, currency)}
             </span>
           </div>

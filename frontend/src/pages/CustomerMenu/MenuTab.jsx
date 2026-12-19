@@ -129,7 +129,7 @@ export default function MenuTab({
                       <div className="flex-1 min-w-0 flex flex-col justify-between">
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="text-sm font-bold text-ink group-hover:text-brand-600 transition-colors">
+                            <h3 className="text-sm font-bold text-ink group-hover:text-brand-700 transition-colors">
                               {product.name}
                             </h3>
                             {unavailable && (

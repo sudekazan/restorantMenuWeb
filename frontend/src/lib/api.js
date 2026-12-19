@@ -206,4 +206,7 @@ export const platformApi = {
     }),
   createRestaurantAdmin: (id, payload) =>
     apiFetch(`/platform/restaurants/${id}/admins`, { method: 'POST', body: payload, auth: true }),
+  listRestaurantAdmins: (id) => apiFetch(`/platform/restaurants/${id}/admins`, { auth: true }),
+  resetRestaurantAdminPassword: (id, userId, password) =>
+    apiFetch(`/platform/restaurants/${id}/admins/${userId}/password`, { method: 'PATCH', body: { password }, auth: true }),
 };

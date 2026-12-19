@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router';
-import { BarChart3, ChefHat, ClipboardList, LogOut, QrCode, Settings, Users, UtensilsCrossed } from 'lucide-react';
+import { BarChart3, ChefHat, ClipboardList, KeyRound, LogOut, QrCode, Settings, Users, UtensilsCrossed } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
+import ChangePasswordModal from '../../components/ChangePasswordModal.jsx';
 import { ROLE_LABELS } from '../../lib/format.js';
 import { adminCan } from './adminRoles.js';
 import MenuSection from './MenuSection.jsx';
@@ -26,6 +27,7 @@ function navClass({ isActive }) {
 
 export default function AdminApp() {
   const { user, restaurant, logout } = useAuth();
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const can = useMemo(() => adminCan(user?.role), [user?.role]);
   const sections = SECTIONS.filter((s) => s.allowed(can));
   const fallback = sections[0]?.path || 'menu';
@@ -68,6 +70,15 @@ export default function AdminApp() {
           </Link>
           <button
             type="button"
+            onClick={() => setPasswordOpen(true)}
+            title="Şifremi değiştir"
+            aria-label="Şifremi değiştir"
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-ink-soft hover:text-ink hover:bg-muted transition"
+          >
+            <KeyRound className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
             onClick={logout}
             title="Çıkış yap"
             aria-label="Çıkış yap"
@@ -87,6 +98,7 @@ export default function AdminApp() {
           ))}
         </nav>
       </header>
+      <ChangePasswordModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
 
       <div className="flex-1 min-h-0 flex">
         {/* Masaüstü: sol gezinme */}

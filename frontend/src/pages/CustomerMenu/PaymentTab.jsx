@@ -384,7 +384,7 @@ export default function PaymentTab({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-extrabold text-ink flex items-center gap-1.5">
-                <Split className="w-4 h-4 text-brand-600" />
+                <Split className="w-4 h-4 text-brand-700" />
                 <span>Ödenecek Tutar</span>
               </h3>
               <span className="text-xs text-ink-faint">Hesabı bölebilirsiniz</span>
@@ -523,7 +523,7 @@ export default function PaymentTab({
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-extrabold text-ink flex items-center gap-1.5">
-                      <CreditCard className="w-4 h-4 text-brand-600" />
+                      <CreditCard className="w-4 h-4 text-brand-700" />
                       <span>Kartla ödeme bilgileri</span>
                     </h3>
                     <p className="text-[11px] text-ink-faint mt-0.5">

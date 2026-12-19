@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { email } from './common.js';
+import { email, objectId, password } from './common.js';
 import { userCreateSchema } from './admin.validators.js';
 
 export const platformRestaurantCreateSchema = z.object({
@@ -15,3 +15,7 @@ export const platformRestaurantUpdateSchema = z.object({
 
 /** Restoranın admin hesabı: kurallar yöneticinin personel eklemesiyle aynı, rol her zaman "admin". */
 export const platformAdminCreateSchema = userCreateSchema.omit({ role: true });
+
+/** Restoran admininin şifresini sıfırlama: şifre kuralı personel sıfırlamasıyla aynı. */
+export const platformAdminParams = z.object({ id: objectId, userId: objectId });
+export const platformAdminPasswordSchema = z.object({ password });

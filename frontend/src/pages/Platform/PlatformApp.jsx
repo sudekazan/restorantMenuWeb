@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router';
-import { Building2, LogOut, ShieldCheck } from 'lucide-react';
+import { Building2, KeyRound, LogOut, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
+import ChangePasswordModal from '../../components/ChangePasswordModal.jsx';
 import { ROLE_LABELS } from '../../lib/format.js';
 import RestaurantsSection from './RestaurantsSection.jsx';
 
@@ -16,6 +17,7 @@ function navClass({ isActive }) {
 /** Platform yönetimi (super_admin): restoran açma, askıya alma ve ilk admin ekleme. */
 export default function PlatformApp() {
   const { user, logout } = useAuth();
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const fallback = SECTIONS[0].path;
 
   const nav = SECTIONS.map(({ path, label, icon: Icon }) => (
@@ -42,6 +44,15 @@ export default function PlatformApp() {
           </div>
           <button
             type="button"
+            onClick={() => setPasswordOpen(true)}
+            title="Şifremi değiştir"
+            aria-label="Şifremi değiştir"
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-ink-soft hover:text-ink hover:bg-muted transition"
+          >
+            <KeyRound className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
             onClick={logout}
             title="Çıkış yap"
             aria-label="Çıkış yap"
@@ -56,6 +67,7 @@ export default function PlatformApp() {
           {nav}
         </nav>
       </header>
+      <ChangePasswordModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
 
       <div className="flex-1 min-h-0 flex">
         {/* Masaüstü: sol gezinme */}

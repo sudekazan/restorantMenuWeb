@@ -125,7 +125,7 @@ export default function WaiterTab({ activeCall, sendingCall, onTriggerCall }) {
         className="bg-card rounded-3xl border border-line/80 p-5 space-y-3"
       >
         <div className="flex items-center gap-2">
-          <MessageSquarePlus className="w-4 h-4 text-brand-600" />
+          <MessageSquarePlus className="w-4 h-4 text-brand-700" />
           <h3 className="text-sm font-extrabold text-ink">Özel İstek Gönder</h3>
         </div>
         <p className="text-xs text-ink-faint">

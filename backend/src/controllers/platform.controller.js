@@ -92,3 +92,24 @@ export async function createRestaurantAdmin(req, res) {
   const user = await User.create({ restaurant: restaurant._id, name, email, password, phone, role: 'admin' });
   ok(res, { user, restaurant: await summaryFor(restaurant) }, 201);
 }
+
+export async function listRestaurantAdmins(req, res) {
+  const restaurantId = req.validated.params.id;
+  if (!(await Restaurant.exists({ _id: restaurantId }))) throw AppError.notFound('Restoran bulunamadı.', 'RESTAURANT_NOT_FOUND');
+  const admins = await User.find({ restaurant: restaurantId, role: 'admin' })
+    .sort({ createdAt: 1 })
+    .select('name email isActive createdAt')
+    .lean();
+  ok(res, admins);
+}
+
+/** Restoran admininin şifresini sıfırlar; pre-save hook passwordChangedAt'i günceller, eski token'lar geçersizleşir. */
+export async function resetRestaurantAdminPassword(req, res) {
+  const { id, userId } = req.validated.params;
+  // Yalnız bu restorana ait "admin" rolündeki kullanıcı; başka restoranın kullanıcısı ve super_admin bulunamaz.
+  const user = await User.findOne({ _id: userId, restaurant: id, role: 'admin' });
+  if (!user) throw AppError.notFound('Yönetici bulunamadı.', 'USER_NOT_FOUND');
+  user.password = req.body.password;
+  await user.save();
+  ok(res, { _id: user._id, name: user.name, email: user.email, isActive: user.isActive, createdAt: user.createdAt });
+}

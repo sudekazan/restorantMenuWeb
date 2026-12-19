@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Ban, Loader2, Plus, RotateCcw, UserPlus } from 'lucide-react';
+import { Ban, KeyRound, Loader2, Plus, RotateCcw, UserPlus } from 'lucide-react';
 import { useToast } from '../../components/ui/ToastProvider.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import { platformApi } from '../../lib/api.js';
@@ -8,6 +8,8 @@ import { iconBtn, inputClass, primaryBtn, secondaryBtn } from '../Admin/menu/men
 import { userErrorMessage } from '../Admin/users/userUtils.js';
 import RestaurantFormModal from './RestaurantFormModal.jsx';
 import AdminFormModal from './AdminFormModal.jsx';
+import AdminPickerModal from './AdminPickerModal.jsx';
+import ResetPasswordModal from '../Admin/users/ResetPasswordModal.jsx';
 
 const REASON_MAX = 300;
 
@@ -15,7 +17,7 @@ const byStatusThenDate = (a, b) => (b.isActive === true) - (a.isActive === true)
 
 /**
  * Platform > Restoranlar: tüm restoranları listeleme, yeni restoran açma, askıya alma / yeniden açma
- * ve restorana yönetici (admin) ekleme.
+ * restorana yönetici (admin) ekleme ve yöneticinin şifresini sıfırlama.
  */
 export default function RestaurantsSection() {
   const { toast } = useToast();
@@ -26,6 +28,9 @@ export default function RestaurantsSection() {
   const [adminFor, setAdminFor] = useState(null);
   const [confirm, setConfirm] = useState(null); // { restaurant, isActive }
   const [reason, setReason] = useState('');
+  const [loadingAdminsFor, setLoadingAdminsFor] = useState(null); // restoran _id
+  const [pick, setPick] = useState(null); // { restaurant, admins } — birden çok yönetici varsa seçim
+  const [resetFor, setResetFor] = useState(null); // { restaurant, admin }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -67,6 +72,35 @@ export default function RestaurantsSection() {
       toast({ title: `${user.name} eklendi`, description: 'Yönetici e-posta ve şifresiyle giriş yapabilir.', variant: 'success' });
     } catch (err) {
       toast({ title: 'Yönetici eklenemedi', description: userErrorMessage(err), variant: 'error' });
+    }
+  };
+
+  const openPasswordReset = async (restaurant) => {
+    setLoadingAdminsFor(restaurant._id);
+    try {
+      const admins = await platformApi.listRestaurantAdmins(restaurant._id);
+      if (admins.length === 0) {
+        toast({ title: 'Yönetici yok', description: 'Bu restorana önce bir yönetici ekleyin.', variant: 'info' });
+      } else if (admins.length === 1) {
+        setResetFor({ restaurant, admin: admins[0] });
+      } else {
+        setPick({ restaurant, admins });
+      }
+    } catch (err) {
+      toast({ title: 'Yöneticiler yüklenemedi', description: userErrorMessage(err), variant: 'error' });
+    } finally {
+      setLoadingAdminsFor(null);
+    }
+  };
+
+  const resetPassword = async (password) => {
+    const { restaurant, admin } = resetFor;
+    try {
+      await platformApi.resetRestaurantAdminPassword(restaurant._id, admin._id, password);
+      setResetFor(null);
+      toast({ title: `${admin.name} kişisinin şifresi sıfırlandı`, description: 'Yeni şifreyle tekrar giriş yapması gerekir.', variant: 'success' });
+    } catch (err) {
+      toast({ title: 'Şifre sıfırlanamadı', description: userErrorMessage(err), variant: 'error' });
     }
   };
 
@@ -190,6 +224,16 @@ export default function RestaurantsSection() {
                     >
                       <UserPlus className="w-4 h-4" />
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => openPasswordReset(r)}
+                      disabled={r.adminCount === 0 || loadingAdminsFor === r._id}
+                      title={r.adminCount === 0 ? 'Yönetici yok' : 'Yönetici şifresini sıfırla'}
+                      aria-label={`${r.name} yönetici şifresini sıfırla`}
+                      className={iconBtn}
+                    >
+                      {loadingAdminsFor === r._id ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
+                    </button>
                     {inactive ? (
                       <button
                         type="button"
@@ -224,6 +268,21 @@ export default function RestaurantsSection() {
 
       <RestaurantFormModal open={creating} onClose={() => setCreating(false)} onSubmit={createRestaurant} />
       <AdminFormModal restaurant={adminFor} onClose={() => setAdminFor(null)} onSubmit={createAdmin} />
+      <AdminPickerModal
+        restaurant={pick?.restaurant}
+        admins={pick?.admins ?? []}
+        onClose={() => setPick(null)}
+        onSelect={(admin) => {
+          setResetFor({ restaurant: pick.restaurant, admin });
+          setPick(null);
+        }}
+      />
+      <ResetPasswordModal
+        open={!!resetFor}
+        user={resetFor?.admin}
+        onClose={() => setResetFor(null)}
+        onSubmit={resetPassword}
+      />
       <ConfirmDialog
         open={!!confirm}
         title={confirm?.isActive ? 'Restoran yeniden açılsın mı?' : 'Restoran askıya alınsın mı?'}

@@ -5,6 +5,8 @@ import { validate } from '../middlewares/validate.js';
 import { idParam } from '../validators/common.js';
 import {
   platformAdminCreateSchema,
+  platformAdminParams,
+  platformAdminPasswordSchema,
   platformRestaurantCreateSchema,
   platformRestaurantUpdateSchema,
 } from '../validators/platform.validators.js';
@@ -16,6 +18,12 @@ router.use(protect, authorize('super_admin'));
 router.get('/restaurants', platform.listRestaurants);
 router.post('/restaurants', validate({ body: platformRestaurantCreateSchema }), platform.createRestaurant);
 router.patch('/restaurants/:id', validate({ params: idParam, body: platformRestaurantUpdateSchema }), platform.setRestaurantActive);
+router.get('/restaurants/:id/admins', validate({ params: idParam }), platform.listRestaurantAdmins);
 router.post('/restaurants/:id/admins', validate({ params: idParam, body: platformAdminCreateSchema }), platform.createRestaurantAdmin);
+router.patch(
+  '/restaurants/:id/admins/:userId/password',
+  validate({ params: platformAdminParams, body: platformAdminPasswordSchema }),
+  platform.resetRestaurantAdminPassword
+);
 
 export default router;

@@ -42,7 +42,7 @@ export default function CartTab({
       <section className="bg-card rounded-3xl border border-line/80 p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-2xl bg-brand-50 text-brand-700 flex items-center justify-center">
               <ShoppingBag className="w-5 h-5" />
             </div>
             <div>
@@ -105,7 +105,7 @@ export default function CartTab({
                         Not: “{item.note}”
                       </p>
                     )}
-                    <p className="text-xs font-bold text-brand-600 mt-1.5">
+                    <p className="text-xs font-bold text-brand-700 mt-1.5">
                       {formatKurus(item.unitPrice * item.quantity, currency)}
                     </p>
                   </div>
@@ -168,7 +168,7 @@ export default function CartTab({
               )}
               <div className="flex justify-between text-sm font-extrabold text-ink pt-1 border-t border-line/80">
                 <span>Sipariş Toplamı</span>
-                <span className="text-brand-600">{formatKurus(totalAmount, currency)}</span>
+                <span className="text-brand-700">{formatKurus(totalAmount, currency)}</span>
               </div>
             </div>
 
@@ -193,7 +193,7 @@ export default function CartTab({
       <section className="space-y-3">
         <div className="flex items-center justify-between px-1">
           <h3 className="text-sm font-extrabold text-ink flex items-center gap-2">
-            <ChefHat className="w-4 h-4 text-brand-600" />
+            <ChefHat className="w-4 h-4 text-brand-700" />
             <span>Mutfaktaki & Teslim Edilen Siparişleriniz</span>
           </h3>
           <span className="text-xs text-ink-faint">{orders.length} sipariş</span>

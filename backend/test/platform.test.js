@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { clearDb, connectTestDb, createFixture, disconnectTestDb } from './helpers/db.js';
 import app from '../src/app.js';
 import { Restaurant, User } from '../src/models/index.js';
+import jwt from 'jsonwebtoken';
+import { env } from '../src/config/env.js';
 import { signToken } from '../src/utils/jwt.js';
 import { createSuperAdmin } from '../scripts/create-super-admin.js';
 
@@ -141,6 +143,106 @@ describe('Restoran açma ve admin ekleme', () => {
     });
     assert.equal(missing.status, 404);
     assert.equal(await User.countDocuments({ email: 'yeni@test.com' }), 0);
+  });
+});
+
+describe('Restoran admininin şifresini sıfırlama', () => {
+  /** Şifre değişiminden önce alınmış token (iat geçmişte; aynı saniyede alınan token geçerli sayılır). */
+  function oldTokenFor(user) {
+    const iat = Math.floor(Date.now() / 1000) - 10;
+    return jwt.sign({ sub: user._id.toString(), rid: user.restaurant?.toString() ?? null, role: user.role, iat }, env.jwtSecret);
+  }
+
+  test('super_admin dışı roller listeleyemez ve sıfırlayamaz (403)', async () => {
+    const { restaurant } = await createFixture();
+    const admin = await createStaff(restaurant, 'admin');
+    const base = `/platform/restaurants/${restaurant._id}/admins`;
+    for (const role of ['admin', 'manager', 'waiter', 'kitchen', 'cashier']) {
+      const user = role === 'admin' ? admin : await createStaff(restaurant, role);
+      const token = signToken(user);
+      assert.equal((await api(base, { token })).status, 403, `${role} listeleyememeli`);
+      const reset = await api(`${base}/${admin._id}/password`, { method: 'PATCH', token, body: { password: 'Yeni12345!' } });
+      assert.equal(reset.status, 403, `${role} sıfırlayamamalı`);
+    }
+    assert.equal((await api(base)).status, 401);
+  });
+
+  test('yöneticileri listeler; şifre dönmez, admin olmayanlar listede yok', async () => {
+    const token = await superAdminToken();
+    const { restaurant } = await createFixture();
+    const other = await createFixture();
+    await createStaff(restaurant, 'admin', 'birinci@test.com');
+    await createStaff(restaurant, 'admin', 'ikinci@test.com');
+    await createStaff(restaurant, 'waiter');
+    await createStaff(other.restaurant, 'admin', 'baska@test.com');
+
+    const list = await api(`/platform/restaurants/${restaurant._id}/admins`, { token });
+    assert.equal(list.status, 200);
+    assert.deepEqual(list.body.data.map((u) => u.email), ['birinci@test.com', 'ikinci@test.com']);
+    for (const u of list.body.data) {
+      assert.equal(u.password, undefined);
+      assert.deepEqual(Object.keys(u).sort(), ['_id', 'createdAt', 'email', 'isActive', 'name']);
+    }
+
+    const missing = await api('/platform/restaurants/0123456789abcdef01234567/admins', { token });
+    assert.equal(missing.status, 404);
+  });
+
+  test('başka restoranın kullanıcısı, admin olmayan rol ve super_admin 404; zayıf şifre 422', async () => {
+    const token = await superAdminToken();
+    const superAdmin = await User.findOne({ role: 'super_admin' });
+    const { restaurant } = await createFixture();
+    const other = await createFixture();
+    const admin = await createStaff(restaurant, 'admin');
+    const otherAdmin = await createStaff(other.restaurant, 'admin', 'baska@test.com');
+    const manager = await createStaff(restaurant, 'manager');
+    const base = `/platform/restaurants/${restaurant._id}/admins`;
+    const body = { password: 'Yeni12345!' };
+
+    for (const user of [otherAdmin, manager, superAdmin]) {
+      const res = await api(`${base}/${user._id}/password`, { method: 'PATCH', token, body });
+      assert.equal(res.status, 404, `${user.email} sıfırlanmamalı`);
+    }
+    const unknown = await api(`/platform/restaurants/0123456789abcdef01234567/admins/${admin._id}/password`, { method: 'PATCH', token, body });
+    assert.equal(unknown.status, 404);
+
+    const weak = await api(`${base}/${admin._id}/password`, { method: 'PATCH', token, body: { password: 'kisa' } });
+    assert.equal(weak.status, 422);
+    assert.ok(weak.body.error.details.some((d) => d.path === 'password'));
+    const badId = await api(`${base}/abc/password`, { method: 'PATCH', token, body });
+    assert.equal(badId.status, 422);
+
+    for (const user of [admin, otherAdmin, manager]) {
+      const login = await api('/auth/login', { method: 'POST', body: { email: user.email, password: 'Personel123!' } });
+      assert.equal(login.status, 200, `${user.email} eski şifresiyle girebilmeli`);
+    }
+  });
+
+  test('başarıda yeni şifreyle giriş çalışır, eski şifre ve eski token reddedilir', async () => {
+    const token = await superAdminToken();
+    const { restaurant } = await createFixture();
+    const admin = await createStaff(restaurant, 'admin', 'yonetici@test.com');
+    const oldToken = oldTokenFor(admin);
+    assert.equal((await api('/auth/me', { token: oldToken })).status, 200);
+
+    const reset = await api(`/platform/restaurants/${restaurant._id}/admins/${admin._id}/password`, {
+      method: 'PATCH',
+      token,
+      body: { password: 'Yeni12345!' },
+    });
+    assert.equal(reset.status, 200);
+    assert.equal(reset.body.data.email, 'yonetici@test.com');
+    assert.equal(reset.body.data.password, undefined);
+
+    const revoked = await api('/auth/me', { token: oldToken });
+    assert.equal(revoked.status, 401);
+    assert.equal(revoked.body.error.code, 'TOKEN_REVOKED');
+
+    const oldLogin = await api('/auth/login', { method: 'POST', body: { email: 'yonetici@test.com', password: 'Personel123!' } });
+    assert.equal(oldLogin.status, 401);
+    const newLogin = await api('/auth/login', { method: 'POST', body: { email: 'yonetici@test.com', password: 'Yeni12345!' } });
+    assert.equal(newLogin.status, 200);
+    assert.equal((await api('/admin/users', { token: newLogin.body.data.token })).status, 200);
   });
 });
 

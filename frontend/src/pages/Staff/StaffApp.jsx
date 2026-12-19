@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router';
-import { ChefHat, ClipboardList, LayoutGrid, LogOut, PackageCheck, SquarePlus, Volume2, VolumeX, Wifi, WifiOff } from 'lucide-react';
+import { ChefHat, ClipboardList, KeyRound, LayoutGrid, LogOut, PackageCheck, SquarePlus, Volume2, VolumeX, Wifi, WifiOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
+import ChangePasswordModal from '../../components/ChangePasswordModal.jsx';
 import { useToast } from '../../components/ui/ToastProvider.jsx';
 import { authApi, staffApi } from '../../lib/api.js';
 import { createStaffSocket, emitWithAck, reconnectOnResume } from '../../lib/socket.js';
@@ -39,6 +40,7 @@ function idOf(ref) {
 
 export default function StaffApp() {
   const { user, restaurant, token, logout } = useAuth();
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const { toast } = useToast();
   const sound = useNotificationSound();
   const currency = restaurant?.currency || 'TRY';
@@ -391,6 +393,15 @@ export default function StaffApp() {
               </button>
               <button
                 type="button"
+                onClick={() => setPasswordOpen(true)}
+                title="Şifremi değiştir"
+                aria-label="Şifremi değiştir"
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-ink-soft hover:text-ink hover:bg-muted transition"
+              >
+                <KeyRound className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
                 onClick={logout}
                 title="Çıkış yap"
                 aria-label="Çıkış yap"
@@ -407,6 +418,7 @@ export default function StaffApp() {
             </div>
           )}
         </header>
+        <ChangePasswordModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
 
         <WaiterCallsBar />
 

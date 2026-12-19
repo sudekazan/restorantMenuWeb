@@ -18,7 +18,7 @@ const VARIANT_STYLES = {
   },
   info: {
     box: 'bg-card/95 text-ink border-line',
-    icon: <Info className="w-5 h-5 text-brand-600 shrink-0" />,
+    icon: <Info className="w-5 h-5 text-brand-700 shrink-0" />,
   },
 };
 

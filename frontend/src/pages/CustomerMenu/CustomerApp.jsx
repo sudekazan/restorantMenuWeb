@@ -157,7 +157,17 @@ export default function CustomerApp() {
       hasConnected = true;
     });
 
-    socket.on('disconnect', () => setSocketConnected(false));
+    socket.on('disconnect', (reason) => {
+      setSocketConnected(false);
+      // Sunucu bağlantıyı kendisi kestiyse (ör. restoran askıya alındı) socket yeniden denemez.
+      // Masayı sor: restoran kapandıysa hata ekranı hemen çıkar, değilse yeniden bağlan.
+      if (reason === 'io server disconnect') {
+        publicApi
+          .getTableInfo(qrToken)
+          .then(() => socket.connect())
+          .catch((err) => setError(err.message || 'Masa bilgisi yüklenemedi.'));
+      }
+    });
     // Sekme öne gelince: bağlantı kopuksa beklemeden yeniden bağlan, bağlıysa adisyonu tazele
     const stopResume = reconnectOnResume(socket, { onVisible: fetchSessionDetails });
 
@@ -559,7 +569,7 @@ export default function CustomerApp() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`relative flex flex-col items-center justify-center py-2 rounded-2xl transition-all ${
                   isActive
-                    ? 'bg-brand-50 text-brand-600 font-extrabold'
+                    ? 'bg-brand-50 text-brand-700 font-extrabold'
                     : 'text-ink-faint hover:text-ink font-semibold'
                 }`}
               >

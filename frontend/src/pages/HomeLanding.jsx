@@ -20,7 +20,7 @@ export default function HomeLanding() {
     <div className="min-h-screen bg-app text-ink flex flex-col justify-center p-6">
       <div className="max-w-3xl w-full mx-auto space-y-8">
         <div className="space-y-3 text-center">
-          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest bg-brand-500/15 text-brand-600 border border-brand-500/30 px-3.5 py-1.5 rounded-full">
+          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest bg-brand-500/15 text-brand-700 border border-brand-500/30 px-3.5 py-1.5 rounded-full">
             <QrCode className="w-3.5 h-3.5" />
             QR Tabanlı Restoran & Kafe SaaS
           </span>
@@ -44,7 +44,7 @@ export default function HomeLanding() {
             <div>
               <h2 className="text-base font-bold text-ink">1. Müşteri Ekranı (Mobile-First & PWA)</h2>
               <p className="text-xs text-ink-soft">
-                <code className="text-brand-600">npm run seed</code> çıktısındaki masa QR adresini veya 32 karakterlik <code className="text-brand-600">qrToken</code> değerini girin.
+                <code className="text-brand-700">npm run seed</code> çıktısındaki masa QR adresini veya 32 karakterlik <code className="text-brand-700">qrToken</code> değerini girin.
               </p>
             </div>
           </div>
@@ -81,7 +81,7 @@ export default function HomeLanding() {
                 2. Personel / Mutfak Ekranı
               </h3>
               <p className="text-xs text-ink-soft mt-1">
-                Dark Mode Kanban Board, anlık garson çağrıları ve canlı masa haritası.
+                Sipariş panosu (Kanban), anlık garson çağrıları ve canlı masa haritası.
               </p>
             </div>
           </Link>

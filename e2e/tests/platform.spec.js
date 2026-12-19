@@ -56,7 +56,11 @@ test.describe('Platform yöneticisi', () => {
     await expect(kitchen).toHaveURL(/\/login/);
     await expect(kitchen.getByRole('heading', { name: 'Personel Girişi' })).toBeVisible();
 
-    // QR menüsü açılmaz; API de 404 döner
+    // Açık müşteri menüsü yenilenmeden kapanır
+    await expect(page.getByRole('heading', { name: 'Masa QR Kodu Geçersiz' })).toBeVisible();
+    await expect(page.getByText('Restoran şu anda hizmet vermiyor.')).toBeVisible();
+
+    // Yenilense de QR menüsü açılmaz; API de 404 döner
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Masa QR Kodu Geçersiz' })).toBeVisible();
     await expect(page.getByText('Restoran şu anda hizmet vermiyor.')).toBeVisible();

@@ -59,6 +59,17 @@ export function AuthProvider({ children }) {
     return user;
   }, []);
 
+  /**
+   * Şifre değişince sunucu eski token'ları geçersiz kılar ve yenisini döner.
+   * Yeni token kaydedilir; state yenilendiği için `token` değeri değişir ve
+   * ona bağlı socket bağlantıları (StaffApp) yeni token'la yeniden kurulur.
+   */
+  const updateToken = useCallback((token) => {
+    if (!token) return;
+    setAuthToken(token);
+    setState((prev) => (prev.status === 'authenticated' ? { ...prev } : prev));
+  }, []);
+
   const value = useMemo(
     () => ({
       ...state,
@@ -66,8 +77,9 @@ export function AuthProvider({ children }) {
       token: state.status === 'authenticated' ? getAuthToken() : '',
       login,
       logout,
+      updateToken,
     }),
-    [state, login, logout]
+    [state, login, logout, updateToken]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
