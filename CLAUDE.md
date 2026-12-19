@@ -34,3 +34,4 @@ Müşteri masadaki QR'ı okutur, menüden sipariş verir, garson çağırır ve 
 - 2026-11-15: Yönetici paneli (menü, masalar ve QR, kullanıcılar, ayarlar, raporlar) bitti ve arayüzden denendi.
 - 2026-11-16: Gerçek kullanıcı olmadığı için iyzico'ya bağlanmayacak ve yayına alınmayacak; proje kullanılacağı zaman yayınlanacak. O zamana kadar sahte ödeme yeterli. Karanlık mod şimdilik yapılmayacak.
 - 2026-12-13: Sipariş iptali, teslim edilmiş siparişi geri alma ve ödenmemiş masayı zorla kapatma yalnız admin, manager ve cashier rollerinde; zorla kapatmada neden zorunlu.
+- 2026-12-18: Testler node:test ile ve gerçek MongoDB'de; lint ESLint ile; Node 24; KVKK metni taslak, yayından önce hukukçuya onaylatılacak.
