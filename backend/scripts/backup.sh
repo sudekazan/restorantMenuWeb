@@ -56,7 +56,7 @@ mongodump --uri="$URI" --archive="$WORK/db.archive.gz" --gzip --quiet
 
 if [ -d "$UPLOADS" ]; then
   echo "[yedek] Görseller: $UPLOADS"
-  tar -czf "$WORK/uploads.tar.gz" -C "$UPLOADS" .
+  COPYFILE_DISABLE=1 tar --no-xattrs -czf "$WORK/uploads.tar.gz" -C "$UPLOADS" .
   HAS_UPLOADS=evet
 else
   echo "[yedek] Uyarı: görsel klasörü yok ($UPLOADS), yalnız veritabanı yedeklendi."
@@ -69,6 +69,6 @@ fi
   echo "gorseller=$HAS_UPLOADS"
 } > "$WORK/bilgi.txt"
 
-tar -cf "$OUT/$NAME.tar.part" -C "$WORK" .
+COPYFILE_DISABLE=1 tar --no-xattrs -cf "$OUT/$NAME.tar.part" -C "$WORK" .
 mv "$OUT/$NAME.tar.part" "$OUT/$NAME.tar"
 echo "[yedek] Hazır: $OUT/$NAME.tar ($(du -h "$OUT/$NAME.tar" | cut -f1))"

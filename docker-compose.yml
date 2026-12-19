@@ -49,6 +49,7 @@ services:
     entrypoint: ["bash"]
     environment:
       MONGODB_URI: mongodb://mongo:27017/${MONGO_DB_NAME:-qr_restaurant}
+      TZ: ${APP_TIMEZONE:-Europe/Istanbul} # yedek dosya adındaki saat
       UPLOAD_DIR: /uploads
       BACKUP_DIR: /backups
     volumes:
