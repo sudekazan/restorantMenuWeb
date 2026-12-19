@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { Order, Payment } from '../models/index.js';
+import { COUNTED_PAYMENT_STATES } from '../models/Payment.js';
 import { env } from '../config/env.js';
 import { addDays, dayKey, startOfDayInTz } from '../utils/date.js';
 
@@ -7,7 +8,7 @@ const pct = (part, total) => (total > 0 ? Math.round((part / total) * 1000) / 10
 
 /**
  * Yönetici özet raporu (tarih aralığı, restoran saat dilimine göre).
- * - Ciro: başarılı ödemelerden (tahsilat bazlı)
+ * - Ciro: sayılan ödemelerden (tahsilat bazlı; yarım kalan iadede iade edilen kısım düşülür)
  * - Online / nakit / POS oranları
  * - Sipariş adedi, ortalama sepet, iptaller
  * - En çok satan ürünler, saatlik yoğunluk, günlük ciro serisi
@@ -20,14 +21,17 @@ export async function getSummaryReport(restaurantId, { from, to } = {}) {
   const end = startOfDayInTz(addDays(toKey, 1), tz);
 
   const rid = new mongoose.Types.ObjectId(restaurantId.toString());
-  const paymentMatch = { restaurant: rid, status: 'success', paidAt: { $gte: start, $lt: end } };
+  const paymentMatch = { restaurant: rid, status: { $in: COUNTED_PAYMENT_STATES }, paidAt: { $gte: start, $lt: end } };
+  // Yarım kalan iadede yalnızca iade edilmeyen kısım ciroya sayılır
+  const netAmount = { $subtract: ['$amount', { $ifNull: ['$refundedAmount', 0] }] };
+  const netTip = { $subtract: [{ $ifNull: ['$tipAmount', 0] }, { $ifNull: ['$refundedTipAmount', 0] }] };
   const orderMatch = { restaurant: rid, createdAt: { $gte: start, $lt: end } };
   const validOrderMatch = { ...orderMatch, status: { $ne: 'cancelled' } };
 
   const [byMethod, [orderStats], topProducts, hourly, daily] = await Promise.all([
     Payment.aggregate([
       { $match: paymentMatch },
-      { $group: { _id: '$method', total: { $sum: '$amount' }, tips: { $sum: '$tipAmount' }, count: { $sum: 1 } } },
+      { $group: { _id: '$method', total: { $sum: netAmount }, tips: { $sum: netTip }, count: { $sum: 1 } } },
     ]),
     Order.aggregate([
       { $match: orderMatch },
@@ -66,8 +70,8 @@ export async function getSummaryReport(restaurantId, { from, to } = {}) {
       {
         $group: {
           _id: { $dateToString: { format: '%Y-%m-%d', date: '$paidAt', timezone: tz } },
-          total: { $sum: '$amount' },
-          online: { $sum: { $cond: [{ $eq: ['$method', 'online_card'] }, '$amount', 0] } },
+          total: { $sum: netAmount },
+          online: { $sum: { $cond: [{ $eq: ['$method', 'online_card'] }, netAmount, 0] } },
         },
       },
       { $sort: { _id: 1 } },

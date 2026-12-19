@@ -1,5 +1,6 @@
+import crypto from 'crypto';
 import { Order, Payment, Restaurant, Table, TableSession } from '../models/index.js';
-import { PENDING_PAYMENT_TTL_MS } from '../models/Payment.js';
+import { PENDING_PAYMENT_TTL_MS, REFUND_STUCK_AFTER_MS } from '../models/Payment.js';
 import { env } from '../config/env.js';
 import { iyzicoClient, kurusToTl, resolveIyzicoConfig, tlToKurus } from '../config/iyzico.js';
 import { AppError } from '../utils/AppError.js';
@@ -77,6 +78,15 @@ function logPayment(level, message, data) {
 
 function isDuplicateKeyError(err) {
   return err?.code === 11000 || err?.cause?.code === 11000;
+}
+
+const hashCancelKey = (key) => crypto.createHash('sha256').update(String(key)).digest('hex');
+
+function cancelKeyMatches(storedHash, key) {
+  if (!storedHash || !key) return false;
+  const a = Buffer.from(storedHash, 'hex');
+  const b = Buffer.from(hashCancelKey(key), 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 /**
@@ -329,6 +339,9 @@ export async function initializeOnlinePayment({ qrToken, amount, tipAmount = 0, 
     status: 'pending',
     expiresAt: new Date(Date.now() + PENDING_PAYMENT_TTL_MS),
   });
+  // İptal anahtarı yalnızca başlatan cihaza döner; veritabanında özeti durur
+  const cancelKey = crypto.randomBytes(24).toString('hex');
+  payment.cancelKeyHash = hashCancelKey(cancelKey);
   const conversationId = `pay_${payment._id.toString()}`;
   payment.iyzico = { conversationId };
   try {
@@ -430,6 +443,8 @@ export async function initializeOnlinePayment({ qrToken, amount, tipAmount = 0, 
 
   return {
     paymentId: payment._id,
+    cancelKey,
+    expiresAt: update.expiresAt || payment.expiresAt,
     conversationId,
     token: initResult.token,
     mode: initResult.mode,
@@ -606,6 +621,72 @@ export async function getPublicPaymentStatus({ qrToken, paymentId }) {
 }
 
 /**
+ * 4b) Müşteri, başlattığı ve henüz sonuçlanmamış online ödemeyi iptal eder: masadaki tek bekleyen
+ * ödeme kilidi hemen kalkar. Yalnızca ödemeyi başlatan cihaz (iptal anahtarıyla) iptal edebilir.
+ * Canlı modda önce İyzico'ya sorulur: müşteri aslında ödediyse ödeme iptal edilmez, başarılı işlenir.
+ * İptal edilen ödeme için sonradan başarılı dönüş gelirse yine işlenir (para kaybolmasın).
+ */
+export async function cancelOnlinePayment({ qrToken, paymentId, cancelKey }) {
+  const { table } = await resolveTableByToken(qrToken);
+  const payment = await Payment.findOne({ _id: paymentId, table: table._id, method: 'online_card' }).select(
+    '+cancelKeyHash'
+  );
+  if (!payment) throw AppError.notFound('Ödeme kaydı bulunamadı.', 'PAYMENT_NOT_FOUND');
+  if (!cancelKeyMatches(payment.cancelKeyHash, cancelKey)) {
+    throw AppError.forbidden('Bu ödemeyi yalnızca başlatan cihaz iptal edebilir.', 'CANCEL_FORBIDDEN');
+  }
+  // Zaten sonuçlanmış (ödendi, başarısız, süresi doldu, iptal): kilit yok, durumu bildir
+  if (payment.status !== 'pending') return { paymentId: payment._id, status: payment.status };
+
+  const restaurant = await Restaurant.findById(payment.restaurant).select(
+    '+iyzico.apiKey +iyzico.secretKey +iyzico.subMerchantKey'
+  );
+  const token = payment.iyzico?.token;
+  if (token && resolveIyzicoConfig(restaurant).mode !== 'mock') {
+    try {
+      const result = await iyzicoClient.retrieveCheckoutForm({
+        restaurant,
+        token,
+        conversationId: payment.iyzico?.conversationId,
+        expectedPayment: payment,
+      });
+      if (result.status === 'success' && result.paymentStatus === 'SUCCESS') {
+        const done = await completeIyzicoCallback({ token });
+        return { paymentId: payment._id, status: done.payment?.status || done.status };
+      }
+    } catch (err) {
+      // İyzico'ya ulaşılamadı: yine iptal et; ödeme gerçekten alındıysa dönüşü sonradan işlenir
+      logPayment('warn', 'İptal öncesi İyzico sorgusu başarısız, ödeme yine de iptal ediliyor', {
+        paymentId: String(payment._id),
+        code: err.code,
+      });
+    }
+  }
+
+  const cancelled = await Payment.findOneAndUpdate(
+    { _id: payment._id, status: 'pending' },
+    {
+      $set: {
+        status: 'cancelled',
+        cancelledAt: new Date(),
+        'iyzico.errorCode': 'CANCELLED_BY_CUSTOMER',
+        'iyzico.errorMessage': 'Ödeme müşteri tarafından iptal edildi.',
+      },
+    },
+    { new: true }
+  );
+  if (!cancelled) {
+    // Bu arada sonuçlandı (ör. dönüş geldi)
+    const current = await Payment.findById(payment._id).select('status').lean();
+    return { paymentId: payment._id, status: current?.status || payment.status };
+  }
+
+  logPayment('info', 'Bekleyen online ödeme müşteri tarafından iptal edildi', { paymentId: String(payment._id) });
+  await releaseSessionStateIfIdle(cancelled);
+  return { paymentId: payment._id, status: 'cancelled' };
+}
+
+/**
  * 5) Ödeme İadesi (Nakit/POS veya İyzico online kart iadesi).
  * Durum önce atomik olarak 'refunding' yapılır (yalnızca success / refund_failed iken), böylece
  * aynı ödeme iki kez iade edilemez. Online iadede her kırılımın sonucu `refunds` alanına yazılır.
@@ -615,7 +696,7 @@ export async function getPublicPaymentStatus({ qrToken, paymentId }) {
 export async function refundPayment({ paymentId, restaurantId, clientIp = '127.0.0.1' }) {
   const before = await Payment.findOneAndUpdate(
     { _id: paymentId, restaurant: restaurantId, status: { $in: REFUNDABLE_STATES } },
-    { $set: { status: 'refunding' } },
+    { $set: { status: 'refunding', refundStartedAt: new Date() } },
     { new: false }
   ).select('+iyzico.rawResponse');
 
@@ -628,7 +709,8 @@ export async function refundPayment({ paymentId, restaurantId, clientIp = '127.0
     throw AppError.conflict('Yalnızca başarılı ödemeler iade edilebilir.', 'INVALID_PAYMENT_STATE');
   }
   const prevStatus = before.status;
-  const revert = () => Payment.updateOne({ _id: before._id, status: 'refunding' }, { $set: { status: prevStatus } });
+  const revert = () =>
+    Payment.updateOne({ _id: before._id, status: 'refunding' }, { $set: { status: prevStatus }, $unset: { refundStartedAt: 1 } });
 
   let finalStatus = 'refunded';
   let refundError = null;
@@ -648,8 +730,9 @@ export async function refundPayment({ paymentId, restaurantId, clientIp = '127.0
         break;
       }
       const amountKurus = tlToKurus(matched.paidPrice);
-      planPriceKurus += tlToKurus(matched.price);
-      plan.push({ txId, amountKurus, priceTl: kurusToTl(amountKurus) });
+      const priceKurus = tlToKurus(matched.price);
+      planPriceKurus += priceKurus;
+      plan.push({ txId, amountKurus, priceKurus, priceTl: kurusToTl(amountKurus) });
     }
     const expectedKurus = before.amount + (before.tipAmount || 0);
     if (txIds.length === 0 || plan.length !== txIds.length || planPriceKurus !== expectedKurus) {
@@ -683,7 +766,13 @@ export async function refundPayment({ paymentId, restaurantId, clientIp = '127.0
           conversationId: `ref_${before._id.toString()}`,
         });
         refunds = refunds.filter((r) => r.paymentTransactionId !== item.txId);
-        refunds.push({ paymentTransactionId: item.txId, amount: item.amountKurus, status: 'success', at: new Date() });
+        refunds.push({
+          paymentTransactionId: item.txId,
+          amount: item.amountKurus,
+          priceAmount: item.priceKurus,
+          status: 'success',
+          at: new Date(),
+        });
         done.add(item.txId);
       } catch (err) {
         refundError = err;
@@ -691,6 +780,7 @@ export async function refundPayment({ paymentId, restaurantId, clientIp = '127.0
         refunds.push({
           paymentTransactionId: item.txId,
           amount: item.amountKurus,
+          priceAmount: item.priceKurus,
           status: 'failed',
           errorCode: err.code || 'REFUND_ERROR',
           errorMessage: err.message,
@@ -712,11 +802,15 @@ export async function refundPayment({ paymentId, restaurantId, clientIp = '127.0
     }
   }
 
-  const $set = { status: finalStatus, refunds };
+  const $set = { status: finalStatus, refunds, ...refundedShares(before, finalStatus, refunds), refundStuck: false };
   if (finalStatus === 'refunded') $set.refundedAt = new Date();
-  const payment = await Payment.findOneAndUpdate({ _id: before._id, status: 'refunding' }, { $set }, { new: true });
+  const payment = await Payment.findOneAndUpdate(
+    { _id: before._id, status: 'refunding' },
+    { $set, $unset: { refundStartedAt: 1, refundStuckAt: 1 } },
+    { new: true }
+  );
 
-  // Oturumun ödenen toplamı yalnızca 'success' ödemelerden hesaplanır
+  // Oturumun ödenen toplamı sayılan ödemelerden (iade edilen kısım düşülerek) hesaplanır
   const session = await recalculateSession(before.session);
 
   if (refundError) {
@@ -741,4 +835,80 @@ export async function refundPayment({ paymentId, restaurantId, clientIp = '127.0
   emitToCustomer({ tableId: before.table, sessionKey: session.sessionKey }, EVENTS.PAYMENT_REFUNDED, payload);
 
   return { payment, session };
+}
+
+/**
+ * Başarılı iade kırılımlarının ödemenin borç (amount) ve bahşiş (tipAmount) payını hesaplar.
+ * Kırılımların price toplamı amount + tipAmount'a eşittir; iade edilen price bu oranla bölünür.
+ */
+function refundedShares(payment, finalStatus, refunds) {
+  const amount = payment.amount;
+  const tip = payment.tipAmount || 0;
+  if (finalStatus === 'refunded') return { refundedAmount: amount, refundedTipAmount: tip };
+
+  const refundedPrice = refunds
+    .filter((r) => r.status === 'success')
+    .reduce((sum, r) => sum + (r.priceAmount ?? r.amount ?? 0), 0);
+  if (refundedPrice <= 0) return { refundedAmount: 0, refundedTipAmount: 0 };
+
+  const refundedAmount = Math.min(amount, Math.round((refundedPrice * amount) / (amount + tip)));
+  const refundedTipAmount = Math.min(tip, Math.max(0, refundedPrice - refundedAmount));
+  return { refundedAmount, refundedTipAmount };
+}
+
+/**
+ * 6) Takılı iade taraması: REFUND_STUCK_AFTER_MS'ten uzun 'refunding' durumunda kalan ödemeleri
+ * (iade sırasında süreç çökmüş olabilir) `refundStuck` ile işaretler ve loglar. İade otomatik olarak
+ * yeniden denenmez: İyzico tarafında hangi kırılımın iade edildiği bilinmediği için çift iade riski var.
+ * Yönetici bunları "Kontrol gerektiren ödemeler" listesinde görür. İşaretlenen kayıt sayısını döner.
+ */
+export async function flagStuckRefunds({ now = new Date() } = {}) {
+  const cutoff = new Date(now.getTime() - REFUND_STUCK_AFTER_MS);
+  const stuck = await Payment.find({
+    status: 'refunding',
+    refundStuck: { $ne: true },
+    $or: [{ refundStartedAt: { $lte: cutoff } }, { refundStartedAt: { $exists: false }, updatedAt: { $lte: cutoff } }],
+  })
+    .select('_id restaurant table session method amount refundStartedAt')
+    .lean();
+
+  let flagged = 0;
+  for (const p of stuck) {
+    const r = await Payment.updateOne(
+      { _id: p._id, status: 'refunding', refundStuck: { $ne: true } },
+      { $set: { refundStuck: true, refundStuckAt: now } }
+    );
+    if (r.modifiedCount > 0) {
+      flagged += 1;
+      logPayment('error', 'İade takıldı: ödeme uzun süredir refunding durumunda, İyzico panelinden elle kontrol edin', {
+        paymentId: String(p._id),
+        restaurantId: String(p.restaurant),
+        method: p.method,
+        amount: p.amount,
+        refundStartedAt: p.refundStartedAt,
+      });
+    }
+  }
+  return flagged;
+}
+
+/**
+ * 7) Yöneticinin elle kontrol etmesi gereken ödemeler: takılı iade, yarım kalan iade, fazla ödeme.
+ */
+export async function listPaymentsNeedingAttention(restaurantId, { limit = 50 } = {}) {
+  return Payment.find({
+    restaurant: restaurantId,
+    $or: [
+      { status: 'refunding', refundStuck: true },
+      { status: 'refund_failed' },
+      { status: 'success', overpaid: true },
+    ],
+  })
+    .sort({ updatedAt: -1 })
+    .limit(limit)
+    .select(
+      'table session method status amount tipAmount refundedAmount overpaid overpaidAmount refundStuck refundStuckAt refundStartedAt paidAt updatedAt refunds iyzico.paymentId iyzico.lastFourDigits'
+    )
+    .populate('table', 'number name')
+    .lean();
 }

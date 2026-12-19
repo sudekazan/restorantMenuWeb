@@ -138,7 +138,7 @@ export default function WaiterTab({ activeCall, sendingCall, onTriggerCall }) {
             value={customNote}
             onChange={(e) => setCustomNote(e.target.value)}
             placeholder="Örn: Ekstra peçete ve limon rica ediyoruz"
-            className="flex-1 rounded-2xl border border-line bg-app px-4 py-3 text-xs text-ink placeholder:text-ink-faint focus:bg-card focus:border-brand-500 focus:outline-none"
+            className="flex-1 rounded-2xl border border-line bg-app px-4 py-3 text-base text-ink placeholder:text-ink-faint focus:bg-card focus:border-brand-500 focus:outline-none"
           />
           <button
             type="submit"

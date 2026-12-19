@@ -72,6 +72,11 @@ export const qrPaymentParam = z.object({
   paymentId: objectId,
 });
 
+/** Müşterinin bekleyen online ödemeyi iptali: başlatırken verilen iptal anahtarı (48 hex). */
+export const paymentCancelSchema = z.object({
+  cancelKey: z.string().regex(/^[a-f\d]{48}$/i, 'Geçersiz iptal anahtarı.'),
+});
+
 /*
  * İyzico ödeme dönüşü (POST gövdesi ya da GET sorgusu). token yalnızca kısa bir metin olabilir:
  * JSON gövdeyle gelen {"$ne": null} gibi sorgu operatörleri rastgele bir ödemeyi buldurmasın.

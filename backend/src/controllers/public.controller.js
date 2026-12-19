@@ -3,7 +3,9 @@ import { ok } from '../utils/response.js';
 import { getActiveSession, resolveTableByToken } from '../services/session.service.js';
 import { createOrder } from '../services/order.service.js';
 import { createWaiterCall } from '../services/waiterCall.service.js';
+import { COUNTED_PAYMENT_STATES } from '../models/Payment.js';
 import {
+  cancelOnlinePayment,
   completeIyzicoCallback,
   getPublicPaymentStatus,
   initializeOnlinePayment,
@@ -90,7 +92,9 @@ export async function getSession(req, res) {
       .sort({ createdAt: 1 })
       .select('orderNumber items subtotal serviceCharge totalAmount status paymentStatus customerNote createdAt')
       .lean(),
-    Payment.find({ session: session._id, status: 'success' }).select('amount method paidAt').lean(),
+    Payment.find({ session: session._id, status: { $in: COUNTED_PAYMENT_STATES } })
+      .select('amount refundedAmount method paidAt')
+      .lean(),
   ]);
 
   ok(res, { session: sessionSummary(session), orders, payments });
@@ -135,6 +139,16 @@ export async function iyzicoCallback(req, res) {
 }
 
 /** GET /public/t/:qrToken/payments/:paymentId */
+/** POST /public/t/:qrToken/payments/:paymentId/cancel { cancelKey } */
+export async function cancelPayment(req, res) {
+  const result = await cancelOnlinePayment({
+    qrToken: req.params.qrToken,
+    paymentId: req.params.paymentId,
+    cancelKey: req.body.cancelKey,
+  });
+  ok(res, result);
+}
+
 export async function getPaymentStatus(req, res) {
   const payment = await getPublicPaymentStatus({
     qrToken: req.params.qrToken,

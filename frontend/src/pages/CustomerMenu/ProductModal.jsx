@@ -247,7 +247,7 @@ export default function ProductModal({ product, currency = 'TRY', onClose, onAdd
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Örn: Soğansız olsun, sosu ayrı verilsin..."
-              className="w-full rounded-2xl border border-line bg-app px-4 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:bg-card focus:border-brand-500 focus:outline-none transition"
+              className="w-full rounded-2xl border border-line bg-app px-4 py-2.5 text-base text-ink placeholder:text-ink-faint focus:bg-card focus:border-brand-500 focus:outline-none transition"
             />
           </div>
 

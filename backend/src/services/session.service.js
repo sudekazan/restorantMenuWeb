@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { Order, Payment, Restaurant, Table, TableSession, WaiterCall } from '../models/index.js';
 import { ACTIVE_SESSION_STATUSES } from '../models/TableSession.js';
+import { COUNTED_PAYMENT_STATES } from '../models/Payment.js';
 import { SUPERVISOR_ROLES } from '../models/Order.js';
 import { AppError } from '../utils/AppError.js';
 import { EVENTS, emitToCustomer, emitToStaff } from '../sockets/emitter.js';
@@ -45,7 +46,7 @@ export async function getOrCreateActiveSession(table) {
 }
 
 /**
- * Oturumun toplam / ödenen tutarlarını siparişlerden ve başarılı ödemelerden
+ * Oturumun toplam / ödenen tutarlarını siparişlerden ve sayılan ödemelerden (COUNTED_PAYMENT_STATES)
  * yeniden hesaplar; ödeme durumlarını senkronlar. Sipariş, iptal ve ödeme
  * sonrasında MUTLAKA çağrılmalıdır (tek doğruluk kaynağı).
  */
@@ -59,8 +60,9 @@ export async function recalculateSession(sessionId) {
       { $group: { _id: null, total: { $sum: '$totalAmount' } } },
     ]),
     Payment.aggregate([
-      { $match: { session: session._id, status: 'success' } },
-      { $group: { _id: null, paid: { $sum: '$amount' } } },
+      // İade sürerken ya da yarım kaldığında iade edilmeyen kısım sayılmaya devam eder
+      { $match: { session: session._id, status: { $in: COUNTED_PAYMENT_STATES } } },
+      { $group: { _id: null, paid: { $sum: { $subtract: ['$amount', { $ifNull: ['$refundedAmount', 0] }] } } } },
     ]),
   ]);
 

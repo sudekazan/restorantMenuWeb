@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useParams } from 'react-router-dom';
 import {
   CreditCard,
   Banknote,
@@ -8,7 +9,9 @@ import {
   Receipt,
   X,
   Sparkles,
+  Loader2,
 } from 'lucide-react';
+import { publicApi } from '../../lib/api.js';
 import { formatKurus, formatTimeTR } from '../../lib/format.js';
 import Modal from '../../components/ui/Modal.jsx';
 import KvkkNotice from '../../components/KvkkNotice.jsx';
@@ -40,6 +43,37 @@ function IyzicoFormHost({ html }) {
   return <div ref={containerRef} className="w-full" />;
 }
 
+/*
+ * Bu cihazın başlattığı, henüz sonuçlanmamış online ödeme (iptal anahtarıyla birlikte).
+ * Sayfa yenilense ya da iyzico dönüşüyle yeniden açılsa da "Ödemeyi İptal Et" çıkabilsin diye saklanır.
+ */
+const pendingKey = (qrToken) => `qrmenu:pendingPayment:${qrToken}`;
+
+function readPending(qrToken) {
+  if (!qrToken) return null;
+  try {
+    const value = JSON.parse(localStorage.getItem(pendingKey(qrToken)) || 'null');
+    if (!value?.paymentId || !value?.cancelKey) return null;
+    if (value.expiresAt && new Date(value.expiresAt).getTime() <= Date.now()) {
+      localStorage.removeItem(pendingKey(qrToken));
+      return null;
+    }
+    return value;
+  } catch {
+    return null;
+  }
+}
+
+function writePending(qrToken, value) {
+  if (!qrToken) return;
+  try {
+    if (value) localStorage.setItem(pendingKey(qrToken), JSON.stringify(value));
+    else localStorage.removeItem(pendingKey(qrToken));
+  } catch {
+    // Gizli sekme vb.: saklanamazsa yalnızca bu sayfa açıkken iptal edilebilir
+  }
+}
+
 export default function PaymentTab({
   session,
   orders = [],
@@ -60,7 +94,45 @@ export default function PaymentTab({
   const [tipPercent, setTipPercent] = useState(0); // 0, 5, 10, 15
   const [loadingCheckout, setLoadingCheckout] = useState(false);
   const [checkoutData, setCheckoutData] = useState(null);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [kvkkOpen, setKvkkOpen] = useState(false);
+
+  const { qrToken } = useParams();
+  const [pending, setPendingState] = useState(() => readPending(qrToken));
+  const [cancelling, setCancelling] = useState(false);
+  const [pendingNotice, setPendingNotice] = useState(''); // iptal sonrası kısa bilgi
+
+  const setPending = (value) => {
+    writePending(qrToken, value);
+    setPendingState(value);
+  };
+
+  // Bekleyen ödeme sonuçlandıysa (ödendi, başarısız, süresi doldu) saklanan kaydı temizle.
+  // Ödenen tutar değiştiğinde (socket güncellemesi) yeniden sorulur.
+  const pendingId = pending?.paymentId;
+  useEffect(() => {
+    if (!pendingId || !qrToken) return undefined;
+    let ignore = false;
+    publicApi
+      .getPaymentStatus(qrToken, pendingId)
+      .then((p) => {
+        if (!ignore && p?.status !== 'pending') {
+          writePending(qrToken, null);
+          setPendingState(null);
+          setCheckoutData(null);
+          setCheckoutOpen(false);
+        }
+      })
+      .catch((err) => {
+        if (!ignore && err.status === 404) {
+          writePending(qrToken, null);
+          setPendingState(null);
+        }
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [qrToken, pendingId, paidAmount]);
 
   // Ödenecek ana tutar (kuruş). 1/2 ve 1/3 toplam hesap üzerinden bölünür; böylece ilk kişi
   // ödedikten sonra pay küçülmez. Yukarı yuvarlanır ki son kişiye 1 kuruş artmasın.
@@ -85,9 +157,48 @@ export default function PaymentTab({
         amount: payAmount,
         tipAmount,
       });
-      if (data) setCheckoutData(data);
+      if (data) {
+        setCheckoutData(data);
+        setCheckoutOpen(true);
+        setPendingNotice('');
+        if (data.cancelKey) {
+          setPending({
+            paymentId: data.paymentId,
+            cancelKey: data.cancelKey,
+            expiresAt: data.expiresAt,
+            totalCharged: data.totalCharged,
+          });
+        }
+      }
     } finally {
       setLoadingCheckout(false);
+    }
+  };
+
+  const handleCancelPending = async () => {
+    if (!pending || cancelling) return;
+    setCancelling(true);
+    try {
+      const res = await publicApi.cancelPayment(qrToken, pending.paymentId, pending.cancelKey);
+      setPendingNotice(
+        res?.status === 'cancelled'
+          ? 'Ödeme iptal edildi. İsterseniz yeniden ödeme başlatabilirsiniz.'
+          : res?.status === 'success'
+            ? 'Bu ödeme zaten alınmış; iptal edilmedi.'
+            : 'Bu ödeme zaten sonuçlanmış. Yeniden ödeme başlatabilirsiniz.'
+      );
+      setPending(null);
+      setCheckoutData(null);
+      setCheckoutOpen(false);
+    } catch (err) {
+      if (err.status === 403 || err.status === 404) {
+        setPending(null);
+        setPendingNotice('Bu ödeme bu cihazdan iptal edilemiyor. Lütfen personele başvurun.');
+      } else {
+        setPendingNotice(err.message || 'Ödeme iptal edilemedi, tekrar deneyin.');
+      }
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -190,7 +301,7 @@ export default function PaymentTab({
                   value={customTl}
                   onChange={(e) => setCustomTl(e.target.value)}
                   placeholder={`Ödenecek tutarı girin (Maks: ${(remaining / 100).toFixed(2)} TL)`}
-                  className="w-full rounded-2xl border border-line bg-app px-4 py-2.5 text-sm font-semibold text-ink focus:bg-card focus:border-brand-500 focus:outline-none"
+                  className="w-full rounded-2xl border border-line bg-app px-4 py-2.5 text-base font-semibold text-ink focus:bg-card focus:border-brand-500 focus:outline-none"
                 />
               </div>
             )}
@@ -230,7 +341,42 @@ export default function PaymentTab({
 
           {/* Online Kredi Kartı (İyzico) & Nakit Butonları */}
           <div className="space-y-2.5 pt-1">
-            {allowOnlinePayment && (
+            {pendingNotice && (
+              <p role="status" className="text-xs font-semibold text-ink-soft bg-muted rounded-2xl px-4 py-3">
+                {pendingNotice}
+              </p>
+            )}
+
+            {allowOnlinePayment && pending && (
+              <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-3">
+                <p className="text-xs font-semibold text-amber-800">
+                  Başlattığınız {pending.totalCharged ? `${formatKurus(pending.totalCharged, currency)} tutarlı ` : ''}kart
+                  ödemesi henüz tamamlanmadı. Ödemeyi yarıda bıraktıysanız iptal edip yeniden başlatabilirsiniz.
+                </p>
+                <div className="flex gap-2">
+                  {checkoutData && (
+                    <button
+                      type="button"
+                      onClick={() => setCheckoutOpen(true)}
+                      className="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-2xl text-xs transition"
+                    >
+                      Ödemeye Dön
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={cancelling}
+                    onClick={handleCancelPending}
+                    className="flex-1 bg-card hover:bg-muted disabled:opacity-60 text-rose-700 border border-rose-200 font-bold py-3 rounded-2xl text-xs inline-flex items-center justify-center gap-1.5 transition"
+                  >
+                    {cancelling && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    Ödemeyi İptal Et
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {allowOnlinePayment && !pending && (
               <button
                 type="button"
                 disabled={payAmount <= 0 || loadingCheckout}
@@ -305,7 +451,7 @@ export default function PaymentTab({
                   {p.method === 'online_card' ? 'Online Kart (iyzico)' : p.method === 'cash' ? 'Nakit' : 'POS Kart'}{' '}
                   • {formatTimeTR(p.paidAt)}
                 </span>
-                <span className="font-bold">-{formatKurus(p.amount, currency)}</span>
+                <span className="font-bold">-{formatKurus(p.amount - (p.refundedAmount || 0), currency)}</span>
               </div>
             ))}
           </div>
@@ -323,8 +469,9 @@ export default function PaymentTab({
       </Modal>
 
       {/* İyzico Checkout Form Modal */}
+      {/* Kapatılınca DOM'dan kaldırılmaz, gizlenir: "Ödemeye Dön" ile iyzico formu yeniden yüklenmeden açılır */}
       {checkoutData && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4">
+        <div className={`fixed inset-0 z-50 ${checkoutOpen ? 'flex' : 'hidden'} items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4`}>
           <div className="w-full max-w-lg bg-card rounded-t-[2rem] sm:rounded-[2rem] max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
             <div className="flex items-center justify-between px-5 py-4 border-b border-line">
               <div>
@@ -335,7 +482,8 @@ export default function PaymentTab({
               </div>
               <button
                 type="button"
-                onClick={() => setCheckoutData(null)}
+                onClick={() => setCheckoutOpen(false)}
+                aria-label="Ödeme formunu kapat"
                 className="w-9 h-9 rounded-full bg-muted text-ink-soft flex items-center justify-center"
               >
                 <X className="w-4 h-4" />

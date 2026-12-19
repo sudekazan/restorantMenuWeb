@@ -54,7 +54,7 @@ export default function MenuTab({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Menüde yemek, içecek veya içerik ara..."
-            className="w-full bg-card border border-line/90 rounded-2xl pl-10 pr-10 py-3 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 transition"
+            className="w-full bg-card border border-line/90 rounded-2xl pl-10 pr-10 py-3 text-base text-ink placeholder:text-ink-faint focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 transition"
           />
           {search && (
             <button

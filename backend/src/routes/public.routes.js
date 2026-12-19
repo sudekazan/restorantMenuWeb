@@ -8,6 +8,7 @@ import {
   iyzicoCallbackBody,
   iyzicoCallbackQuery,
   iyzicoInitSchema,
+  paymentCancelSchema,
   qrPaymentParam,
   waiterCallCreateSchema,
 } from '../validators/order.validators.js';
@@ -32,6 +33,12 @@ router.post(
   pub.initIyzicoPayment
 );
 router.get('/t/:qrToken/payments/:paymentId', validate({ params: qrPaymentParam }), pub.getPaymentStatus);
+router.post(
+  '/t/:qrToken/payments/:paymentId/cancel',
+  orderLimiter,
+  validate({ params: qrPaymentParam, body: paymentCancelSchema }),
+  pub.cancelPayment
+);
 const callback = validate({ body: iyzicoCallbackBody, query: iyzicoCallbackQuery });
 router.post('/payments/iyzico/callback', callback, pub.iyzicoCallback);
 router.get('/payments/iyzico/callback', callback, pub.iyzicoCallback);

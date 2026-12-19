@@ -87,6 +87,9 @@ export const publicApi = {
   callWaiter: (qrToken, payload) => apiFetch(`/public/t/${qrToken}/waiter-calls`, { method: 'POST', body: payload }),
   initIyzico: (qrToken, payload) =>
     apiFetch(`/public/t/${qrToken}/payments/iyzico/initialize`, { method: 'POST', body: payload }),
+  getPaymentStatus: (qrToken, paymentId) => apiFetch(`/public/t/${qrToken}/payments/${paymentId}`),
+  cancelPayment: (qrToken, paymentId, cancelKey) =>
+    apiFetch(`/public/t/${qrToken}/payments/${paymentId}/cancel`, { method: 'POST', body: { cancelKey } }),
 };
 
 /* ---------- KİMLİK DOĞRULAMA API ---------- */
@@ -181,4 +184,5 @@ export const adminApi = {
 
   // Raporlar
   getReportSummary: ({ from, to } = {}) => apiFetch(`/admin/reports/summary${toQuery({ from, to })}`, { auth: true }),
+  listPaymentsNeedingAttention: () => apiFetch('/admin/payments/attention', { auth: true }),
 };

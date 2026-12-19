@@ -150,7 +150,7 @@ export default function CartTab({
                 value={customerNote}
                 onChange={(e) => setCustomerNote(e.target.value)}
                 placeholder="Sipariş genel notu (örn: İçecekler yemekle birlikte gelsin)"
-                className="w-full rounded-2xl border border-line bg-app px-4 py-2.5 text-xs text-ink placeholder:text-ink-faint focus:bg-card focus:border-brand-500 focus:outline-none transition"
+                className="w-full rounded-2xl border border-line bg-app px-4 py-2.5 text-base text-ink placeholder:text-ink-faint focus:bg-card focus:border-brand-500 focus:outline-none transition"
               />
             </div>
 

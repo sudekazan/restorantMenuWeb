@@ -63,6 +63,18 @@ export function formatTimeTR(dateInput) {
   });
 }
 
+/** "19.12.2026 14:05" */
+export function formatDateTimeTR(dateInput) {
+  if (!dateInput) return '';
+  return new Date(dateInput).toLocaleString('tr-TR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 /** Kanban kolon sırası (iptal edilenler panoda gösterilmez). */
 export const KANBAN_COLUMNS = Object.freeze(['new', 'preparing', 'ready', 'delivered']);
 
@@ -109,6 +121,9 @@ export const PAYMENT_STATE_LABELS = Object.freeze({
   pending: 'Bekliyor',
   success: 'Başarılı',
   failed: 'Başarısız',
+  expired: 'Süresi Doldu',
+  refunding: 'İade Sürüyor',
+  refund_failed: 'İade Yarım Kaldı',
   refunded: 'İade Edildi',
   cancelled: 'İptal',
 });

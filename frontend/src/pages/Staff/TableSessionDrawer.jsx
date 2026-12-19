@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Banknote, CheckCheck, CreditCard, DoorClosed, Loader2, Receipt, RotateCcw, Wallet } from 'lucide-react';
+import { AlertTriangle, Banknote, CheckCheck, CreditCard, DoorClosed, Loader2, Receipt, RotateCcw, Wallet } from 'lucide-react';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import { useToast } from '../../components/ui/ToastProvider.jsx';
@@ -202,7 +202,13 @@ export default function TableSessionDrawer({ tableId, onClose }) {
             )}
 
             {can.takePayment && PAYABLE_SESSION_STATUSES.includes(session.status) && remaining > 0 && (
-              <PaymentForm session={session} remaining={remaining} currency={currency} onPaid={afterChange} />
+              <PaymentForm
+                session={session}
+                payments={payments}
+                remaining={remaining}
+                currency={currency}
+                onPaid={afterChange}
+              />
             )}
 
             <section className="space-y-2">
@@ -361,7 +367,19 @@ function OrderBlock({ order, currency }) {
 function PaymentRow({ payment, currency, onRefund }) {
   const Icon = payment.method === 'cash' ? Banknote : payment.method === 'pos_card' ? CreditCard : Wallet;
   const refunded = payment.status === 'refunded';
-  const failed = payment.status === 'failed' || payment.status === 'cancelled' || payment.status === 'pending';
+  const failed = ['failed', 'cancelled', 'pending', 'expired'].includes(payment.status);
+  // Elle kontrol gerektiren durumlar: yöneticinin Raporlar ekranında da listelenir
+  let warning = '';
+  if (payment.status === 'refunding' && payment.refundStuck) {
+    warning =
+      payment.method === 'online_card'
+        ? 'İade takıldı: iyzico panelinden kontrol edin.'
+        : 'İade takıldı: paranın müşteriye geri verilip verilmediğini kontrol edin.';
+  } else if (payment.status === 'refund_failed') {
+    warning = `İade yarım kaldı: ${formatKurus(payment.refundedAmount || 0, currency)} iade edildi, kalanı iyzico panelinden kontrol edin.`;
+  } else if (payment.overpaid) {
+    warning = `Fazla ödeme: ${formatKurus(payment.overpaidAmount || 0, currency)} iade gerekebilir.`;
+  }
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-line bg-card px-3 py-2.5">
       <Icon className="w-4 h-4 text-ink-soft shrink-0" />
@@ -375,6 +393,7 @@ function PaymentRow({ payment, currency, onRefund }) {
           {payment.receivedBy?.name && ` · ${payment.receivedBy.name}`}
           {payment.status !== 'success' && ` · ${PAYMENT_STATE_LABELS[payment.status] || payment.status}`}
         </p>
+        {warning && <p className="mt-0.5 text-xs font-medium text-amber-700">{warning}</p>}
       </div>
       {onRefund && (
         <button
@@ -390,7 +409,7 @@ function PaymentRow({ payment, currency, onRefund }) {
   );
 }
 
-function PaymentForm({ session, remaining, currency, onPaid }) {
+function PaymentForm({ session, payments = [], remaining, currency, onPaid }) {
   const { toast } = useToast();
   const [method, setMethod] = useState('cash');
   const [amountInput, setAmountInput] = useState('');
@@ -439,12 +458,32 @@ function PaymentForm({ session, remaining, currency, onPaid }) {
     }
   };
 
+  // Müşteri şu an online ödüyorsa kasada da alınırsa ikisi birden geçebilir (fazla ödeme, elle iade)
+  const now = Date.now();
+  const onlineInProgress = payments.find(
+    (p) =>
+      p.method === 'online_card' &&
+      p.status === 'pending' &&
+      (!p.expiresAt || new Date(p.expiresAt).getTime() > now)
+  );
+
   const half = Math.round(remaining / 2);
   const perGuest = session.guestCount > 1 ? Math.ceil(remaining / session.guestCount) : null;
 
   return (
     <form onSubmit={handleSubmit} noValidate className="rounded-3xl border border-line bg-card p-4 space-y-4">
       <h3 className="text-sm font-bold text-ink">Ödeme Al</h3>
+
+      {onlineInProgress && (
+        <div role="alert" className="flex gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2.5">
+          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <p className="text-xs text-amber-800">
+            <strong className="font-semibold">Müşteri şu an online ödüyor</strong> (
+            {formatKurus(onlineInProgress.amount + (onlineInProgress.tipAmount || 0), currency)}). Kasada da ödeme
+            alırsanız ikisi birden geçebilir ve online ödemenin iade edilmesi gerekir. Önce müşteriye sorun.
+          </p>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Ödeme yöntemi">
         {[

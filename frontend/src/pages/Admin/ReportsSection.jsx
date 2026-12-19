@@ -4,6 +4,7 @@ import { adminApi } from '../../lib/api.js';
 import { formatKurus, PAYMENT_METHOD_LABELS } from '../../lib/format.js';
 import { inputClass, primaryBtn, secondaryBtn } from './menu/menuUi.jsx';
 import { BarList, ColumnChart, StatCard } from './reports/reportUi.jsx';
+import PaymentAttention from './reports/PaymentAttention.jsx';
 import {
   addDaysKey,
   daysBetweenInclusive,
@@ -91,6 +92,8 @@ export default function ReportsSection() {
   return (
     <section className="space-y-4">
       {heading}
+
+      <PaymentAttention />
 
       {/* Tarih aralığı */}
       <div className="bg-card border border-line rounded-3xl p-4 shadow-sm space-y-3">

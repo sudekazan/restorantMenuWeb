@@ -136,8 +136,9 @@ export default function CustomerApp() {
   }, [searchParams, setSearchParams, toast, fetchSessionDetails]);
 
   // Socket.IO gerçek zamanlı bağlantı ve olay dinleyicileri
+  const tableId = table?._id;
   useEffect(() => {
-    if (!qrToken || !table) return;
+    if (!qrToken || !tableId) return;
 
     const socket = createCustomerSocket({
       qrToken,
@@ -253,7 +254,7 @@ export default function CustomerApp() {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [qrToken, table?._id, session?.sessionKey, restaurant?.currency, toast, fetchSessionDetails]);
+  }, [qrToken, tableId, session?.sessionKey, restaurant?.currency, toast, fetchSessionDetails]);
 
   /* ---------- SEPET İŞLEMLERİ ---------- */
   const handleAddToCart = useCallback(

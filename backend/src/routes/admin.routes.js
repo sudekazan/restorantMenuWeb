@@ -73,5 +73,6 @@ router.delete('/users/:id', ownerOnly, id, admin.deactivateUser);
 
 // Raporlar
 router.get('/reports/summary', validate({ query: reportQuery }), admin.getSummary);
+router.get('/payments/attention', admin.getPaymentsNeedingAttention);
 
 export default router;

@@ -4,6 +4,7 @@ import { encryptSecret } from '../utils/crypto.js';
 import { toDotPaths } from '../utils/text.js';
 import { ok } from '../utils/response.js';
 import { getSummaryReport } from '../services/report.service.js';
+import { listPaymentsNeedingAttention } from '../services/payment.service.js';
 
 /* ================= RESTORAN AYARLARI ================= */
 
@@ -70,4 +71,9 @@ export async function deactivateUser(req, res) {
 /** GET /admin/reports/summary?from=2026-11-01&to=2026-11-14 (varsayılan: bugün) */
 export async function getSummary(req, res) {
   ok(res, await getSummaryReport(req.restaurantId, req.validated.query));
+}
+
+/** GET /admin/payments/attention: takılı iade, yarım kalan iade ve fazla ödemeler */
+export async function getPaymentsNeedingAttention(req, res) {
+  ok(res, await listPaymentsNeedingAttention(req.restaurantId));
 }
