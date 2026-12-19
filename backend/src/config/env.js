@@ -104,6 +104,31 @@ if (!isProd && !isDev) {
   warnings.push(`NODE_ENV "${rawNodeEnv || '(boş)'}"; yerel geliştirme için NODE_ENV=development verin.`);
 }
 
+// --- Görsel depolama ---
+const STORAGE_DRIVERS = ['local', 's3'];
+const storageDriver = (process.env.STORAGE_DRIVER || 'local').trim().toLowerCase();
+const s3Config = {
+  bucket: process.env.S3_BUCKET?.trim() || '',
+  region: process.env.S3_REGION?.trim() || 'auto',
+  endpoint: process.env.S3_ENDPOINT?.trim() || '',
+  accessKeyId: process.env.S3_ACCESS_KEY_ID?.trim() || '',
+  secretAccessKey: process.env.S3_SECRET_ACCESS_KEY?.trim() || '',
+  publicUrl: (process.env.S3_PUBLIC_URL?.trim() || '').replace(/\/+$/, ''),
+  keyPrefix: process.env.S3_KEY_PREFIX?.trim() || '',
+  forcePathStyle: /^true$/i.test(process.env.S3_FORCE_PATH_STYLE?.trim() || ''),
+};
+if (!STORAGE_DRIVERS.includes(storageDriver)) {
+  errors.push(`STORAGE_DRIVER geçersiz: "${storageDriver}". Geçerli değerler: ${STORAGE_DRIVERS.join(', ')}.`);
+} else if (storageDriver === 's3') {
+  const s3Missing = [
+    ['S3_BUCKET', s3Config.bucket],
+    ['S3_ACCESS_KEY_ID', s3Config.accessKeyId],
+    ['S3_SECRET_ACCESS_KEY', s3Config.secretAccessKey],
+    ['S3_PUBLIC_URL', s3Config.publicUrl],
+  ].filter(([, value]) => !value).map(([key]) => key);
+  if (s3Missing.length) errors.push(`STORAGE_DRIVER=s3 için eksik ayarlar: ${s3Missing.join(', ')}.`);
+}
+
 for (const message of warnings) console.warn(`[env] Uyarı: ${message}`);
 if (errors.length) {
   throw new Error(`Ortam ayarları hatalı (NODE_ENV=${rawNodeEnv || '(boş)'}):\n- ${errors.join('\n- ')}`);
@@ -133,6 +158,7 @@ export const env = Object.freeze({
     secretKey: iyzicoSecretKey,
   }),
   uploadDir: process.env.UPLOAD_DIR || 'uploads',
+  storage: Object.freeze({ driver: storageDriver, s3: Object.freeze(s3Config) }),
   timezone: process.env.APP_TIMEZONE || 'Europe/Istanbul',
   pdfFontPath: process.env.PDF_FONT_PATH || DEFAULT_PDF_FONT,
 });

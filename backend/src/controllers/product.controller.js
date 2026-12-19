@@ -2,7 +2,7 @@ import { Category, Product } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { escapeRegex } from '../utils/text.js';
 import { ok } from '../utils/response.js';
-import { removeProductImage } from '../middlewares/upload.js';
+import { getStorage, matchesImageSignature, newImageName } from '../storage/index.js';
 import { EVENTS, emitToPublicMenu, emitToStaff } from '../sockets/emitter.js';
 
 async function assertCategory(restaurantId, categoryId) {
@@ -54,21 +54,36 @@ export async function deleteProduct(req, res) {
   res.status(204).end();
 }
 
-/** multipart/form-data, alan adı: "image" */
+/**
+ * multipart/form-data, alan adı: "image". Yeni görsel önce depoya yazılır, sonra ürüne bağlanır,
+ * en son eski görsel silinir; ürün kaydedilemezse yeni yazılan görsel geri silinir.
+ */
 export async function uploadImage(req, res) {
   if (!req.file) throw AppError.badRequest('Görsel dosyası gönderilmedi (alan adı: image).', 'NO_FILE');
-
-  const product = await Product.findOne({ _id: req.params.id, restaurant: req.restaurantId });
-  if (!product) {
-    await removeProductImage(req.file.filename);
-    throw AppError.notFound('Ürün bulunamadı.');
+  if (!matchesImageSignature(req.file.buffer, req.file.mimetype)) {
+    throw AppError.badRequest('Dosya geçerli bir JPG, PNG veya WEBP görseli değil.', 'INVALID_FILE_TYPE');
   }
 
+  const product = await Product.findOne({ _id: req.params.id, restaurant: req.restaurantId });
+  if (!product) throw AppError.notFound('Ürün bulunamadı.');
+
+  const storage = getStorage();
+  const stored = await storage.save({
+    name: newImageName(req.file.mimetype),
+    body: req.file.buffer,
+    contentType: req.file.mimetype,
+  });
+
   const oldImage = product.imagePublicId;
-  product.imageUrl = `/uploads/products/${req.file.filename}`;
-  product.imagePublicId = req.file.filename;
-  await product.save();
-  await removeProductImage(oldImage);
+  product.imageUrl = stored.url;
+  product.imagePublicId = stored.id;
+  try {
+    await product.save();
+  } catch (err) {
+    await storage.remove(stored.id);
+    throw err;
+  }
+  if (oldImage && oldImage !== stored.id) await storage.remove(oldImage);
 
   ok(res, product);
 }
@@ -82,7 +97,7 @@ export async function deleteImage(req, res) {
   product.imageUrl = undefined;
   product.imagePublicId = undefined;
   await product.save();
-  await removeProductImage(oldImage);
+  await getStorage().remove(oldImage);
 
   ok(res, product);
 }

@@ -4,6 +4,7 @@ import { connectDB, disconnectDB } from './config/db.js';
 import app from './app.js';
 import { initSocket } from './sockets/index.js';
 import { flagStuckRefunds } from './services/payment.service.js';
+import { getStorage } from './storage/index.js';
 
 const STUCK_REFUND_SCAN_MS = 5 * 60 * 1000;
 
@@ -18,6 +19,9 @@ function scheduleStuckRefundScan() {
 async function bootstrap() {
   const pay = env.iyzico.effective;
   console.log(`[payment] Ödeme modu: ${pay.mode} (${pay.reason})`);
+  const storage = getStorage();
+  await storage.init();
+  console.log(`[storage] Görseller: ${storage.describe()}`);
   await connectDB();
 
   const server = http.createServer(app);
