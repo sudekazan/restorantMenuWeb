@@ -1,0 +1,64 @@
+# QR Restoran: backend + frontend (nginx) + MongoDB 8.
+#   cp .env.example .env   # değerleri doldurun
+#   docker compose up -d --build
+# Ayrıntılar: docs/kurulum.md
+name: qr-restoran
+
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Dışarıya port açılmaz; yalnız backend aynı Docker ağı üzerinden erişir.
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/${MONGO_DB_NAME:-qr_restaurant}
+      UPLOAD_DIR: /app/uploads
+      PORT: "5050"
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      # Varsayılan yalnız bu bilgisayardan erişilir (127.0.0.1). Önde Caddy varsa böyle kalmalı.
+      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:80"
+    depends_on:
+      - backend
+
+  # Yedek alma / geri yükleme (yalnız elle çalıştırılır):
+  #   docker compose run --rm backup /scripts/backup.sh
+  #   docker compose run --rm -it backup /scripts/restore.sh /backups/yedek-....tar --yes
+  backup:
+    image: mongo:8
+    profiles: ["tools"]
+    entrypoint: ["bash"]
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/${MONGO_DB_NAME:-qr_restaurant}
+      UPLOAD_DIR: /uploads
+      BACKUP_DIR: /backups
+    volumes:
+      - uploads:/uploads
+      - ./backups:/backups
+      - ./backend/scripts:/scripts:ro
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
+  uploads:
