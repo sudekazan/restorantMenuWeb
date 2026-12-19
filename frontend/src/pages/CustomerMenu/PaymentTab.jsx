@@ -403,7 +403,7 @@ export default function PaymentTab({
                   onClick={() => setSplitMode(opt.id)}
                   className={`py-2.5 px-2 rounded-2xl text-xs font-bold border transition ${
                     splitMode === opt.id
-                      ? 'bg-brand-600 text-white border-brand-600'
+                      ? 'bg-brand-700 text-white border-brand-600'
                       : 'bg-app text-ink-soft border-line hover:border-ink-faint/50'
                   }`}
                 >
@@ -449,7 +449,7 @@ export default function PaymentTab({
                   onClick={() => setTipPercent(pct)}
                   className={`py-2 rounded-2xl text-xs font-bold border transition ${
                     tipPercent === pct
-                      ? 'bg-brand-600 text-white border-brand-600'
+                      ? 'bg-brand-700 text-white border-brand-600'
                       : 'bg-app text-ink-soft border-line'
                   }`}
                 >
@@ -478,7 +478,7 @@ export default function PaymentTab({
                     <button
                       type="button"
                       onClick={() => setCheckoutOpen(true)}
-                      className="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-2xl text-xs transition"
+                      className="flex-1 bg-brand-700 hover:bg-brand-800 text-white font-bold py-3 rounded-2xl text-xs transition"
                     >
                       Ödemeye Dön
                     </button>
@@ -501,7 +501,7 @@ export default function PaymentTab({
                 type="button"
                 disabled={payAmount <= 0}
                 onClick={() => setCardFormOpen(true)}
-                className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-bold py-4 px-5 rounded-2xl shadow-lg shadow-brand-600/25 flex items-center justify-between transition active:scale-[0.99]"
+                className="w-full bg-brand-700 hover:bg-brand-800 disabled:opacity-50 text-white font-bold py-4 px-5 rounded-2xl shadow-lg shadow-brand-600/25 flex items-center justify-between transition active:scale-[0.99]"
               >
                 <div className="flex items-center gap-2.5">
                   <CreditCard className="w-5 h-5" />
@@ -609,7 +609,7 @@ export default function PaymentTab({
                 <button
                   type="submit"
                   disabled={payAmount <= 0 || loadingCheckout}
-                  className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-bold py-4 px-5 rounded-2xl shadow-lg shadow-brand-600/25 flex items-center justify-between transition active:scale-[0.99]"
+                  className="w-full bg-brand-700 hover:bg-brand-800 disabled:opacity-50 text-white font-bold py-4 px-5 rounded-2xl shadow-lg shadow-brand-600/25 flex items-center justify-between transition active:scale-[0.99]"
                 >
                   <div className="flex items-center gap-2.5">
                     {loadingCheckout ? <Loader2 className="w-5 h-5 animate-spin" /> : <CreditCard className="w-5 h-5" />}

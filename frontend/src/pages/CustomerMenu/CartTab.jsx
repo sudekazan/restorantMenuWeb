@@ -75,7 +75,7 @@ export default function CartTab({
             <button
               type="button"
               onClick={onGoMenu}
-              className="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-5 py-3 rounded-2xl shadow-sm transition"
+              className="inline-flex items-center gap-2 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold px-5 py-3 rounded-2xl shadow-sm transition"
             >
               <UtensilsCrossed className="w-4 h-4" />
               <span>Menüye Göz At</span>
@@ -176,7 +176,7 @@ export default function CartTab({
               type="button"
               disabled={submittingOrder}
               onClick={handlePlaceOrder}
-              className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-bold py-4 px-5 rounded-2xl shadow-lg shadow-brand-600/25 flex items-center justify-center gap-2 transition active:scale-[0.99]"
+              className="w-full bg-brand-700 hover:bg-brand-800 disabled:opacity-60 text-white font-bold py-4 px-5 rounded-2xl shadow-lg shadow-brand-600/25 flex items-center justify-center gap-2 transition active:scale-[0.99]"
             >
               <Send className="w-4 h-4" />
               <span>

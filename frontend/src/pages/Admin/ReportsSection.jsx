@@ -107,7 +107,7 @@ export default function ReportsSection() {
                 aria-pressed={active}
                 onClick={() => choosePreset(p)}
                 className={`px-3.5 py-2 rounded-2xl text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
-                  active ? 'bg-brand-600 text-white' : 'bg-muted text-ink hover:bg-line'
+                  active ? 'bg-brand-700 text-white' : 'bg-muted text-ink hover:bg-line'
                 }`}
               >
                 {p.label}

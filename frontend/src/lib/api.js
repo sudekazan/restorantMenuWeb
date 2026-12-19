@@ -198,8 +198,12 @@ export const adminApi = {
 export const platformApi = {
   listRestaurants: () => apiFetch('/platform/restaurants', { auth: true }),
   createRestaurant: (payload) => apiFetch('/platform/restaurants', { method: 'POST', body: payload, auth: true }),
-  setRestaurantActive: (id, isActive) =>
-    apiFetch(`/platform/restaurants/${id}`, { method: 'PATCH', body: { isActive }, auth: true }),
+  setRestaurantActive: (id, isActive, reason) =>
+    apiFetch(`/platform/restaurants/${id}`, {
+      method: 'PATCH',
+      body: reason ? { isActive, reason } : { isActive },
+      auth: true,
+    }),
   createRestaurantAdmin: (id, payload) =>
     apiFetch(`/platform/restaurants/${id}/admins`, { method: 'POST', body: payload, auth: true }),
 };

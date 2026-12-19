@@ -48,7 +48,7 @@ export default function AdminApp() {
       <header className="shrink-0 z-30 bg-card border-b border-line">
         <div className="px-4 lg:px-6 py-3 flex items-center gap-3">
           <div className="flex items-center gap-3 min-w-0 mr-auto">
-            <div className="w-10 h-10 rounded-2xl bg-brand-600 text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-brand-700 text-white flex items-center justify-center shrink-0">
               <ChefHat className="w-5 h-5" />
             </div>
             <div className="min-w-0">

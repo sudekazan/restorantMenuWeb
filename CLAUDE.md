@@ -32,7 +32,7 @@ Müşteri masadaki QR'ı okutur, menüden sipariş verir, garson çağırır ve 
 - Arayüz metinleri şimdilik Türkçe ve koda yazılı; çeviri dosyası yok.
 
 ## Açık sorular
-- Tailwind'de `darkMode: 'class'` ayarlı ama hiçbir yerde `dark:` sınıfı ya da karanlık mod düğmesi yok. Karanlık mod istenecek mi, yoksa ayar kaldırılsın mı?
+- iyzico'ya her ödemede sabit TC kimlik numarası (`11111111110`) gidiyor (`backend/src/services/payment.service.js`). iyzico `identityNumber`'ı MASAK gereği zorunlu tutuyor; sabit değerin canlıda kabul edilip edilmediği iyzico'ya sorulacak, edilmiyorsa müşteriden TC kimlik numarası istenecek.
 
 ## Son kararlar
 - 2026-11-15: Yönetici paneli (menü, masalar ve QR, kullanıcılar, ayarlar, raporlar) bitti ve arayüzden denendi.
@@ -42,3 +42,5 @@ Müşteri masadaki QR'ı okutur, menüden sipariş verir, garson çağırır ve 
 - 2026-12-19: Müşteri bekleyen online ödemeyi iptal edebilir; kasada bekleyen online ödeme varken uyarı çıkar, kayıt engellenmez; yarım kalan iadede iade edilen kısım düşülerek sayılır; takılı iade yalnız işaretlenir, otomatik yeniden denenmez; sipariş aşama atlama serbest.
 - 2026-12-19: mongoose 9, zod 4 ve React Router 7'ye geçildi; zod mesajları Türkçe. Herkese açık kayıt kapatıldı; restoranları super_admin `/platform`'dan açar ve askıya alır, askıdaki restoranın girişi, soketleri ve QR menüsü kapanır; ilk super_admin `npm run create-super-admin` ile ortam değişkeninden oluşur. Açık hesabı olan masada QR yenilenmez. Kontrol gerektiren ödeme notla çözülür, para durumu değişmez. Online ödemede ad, soyad, e-posta ve cep telefonu zorunlu; isteğe bağlı olarak yalnız tarayıcıda hatırlanır.
 - 2026-12-19: Telefonu olmayan müşteri için masaya siparişi admin, manager, waiter ve cashier girer (`/staff/new-order`, masa çekmecesinde "Sipariş ekle"); giren kişinin adı Kanban kartında ve masa hesabında görünür, müşteri ekranında görünmez. Pasif kategorideki ürün sipariş edilemez.
+- 2026-12-19: Uçtan uca testler Playwright ile `e2e/` klasöründe ve ayrı `_test` veritabanında, sahte ödemeyle çalışır; CI'da yalnız Chromium. Telefon (375 px) görünümünde yalnız müşteri akışları denenir.
+- 2026-12-19: Ana düğmeler kontrast için `brand-700` (üzerine gelince `brand-800`); grafik çubukları `brand-600` kalır. Karanlık mod yapılmayacak, `darkMode` ayarı kaldırıldı. Askıya alırken neden isteğe bağlı yazılır; askıya alınan restoranın açık personel ekranı hemen giriş sayfasına düşer.

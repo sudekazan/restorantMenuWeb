@@ -5,7 +5,7 @@ import Modal from './Modal.jsx';
 const TONE_CLASS = {
   danger: 'bg-rose-600 hover:bg-rose-500',
   warning: 'bg-amber-600 hover:bg-amber-500',
-  primary: 'bg-brand-600 hover:bg-brand-700',
+  primary: 'bg-brand-700 hover:bg-brand-800',
 };
 
 /** Geri alınamayan işlemler için onay penceresi. onConfirm Promise dönebilir. */

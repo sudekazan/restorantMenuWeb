@@ -38,7 +38,7 @@ export default function HomeLanding() {
           className="bg-card border border-line rounded-3xl p-6 space-y-4 shadow-sm"
         >
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-brand-600 text-white flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-brand-700 text-white flex items-center justify-center shrink-0">
               <Smartphone className="w-5 h-5" />
             </div>
             <div>
@@ -59,7 +59,7 @@ export default function HomeLanding() {
             />
             <button
               type="submit"
-              className="bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm px-6 py-3 rounded-2xl inline-flex items-center justify-center gap-2 transition"
+              className="bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm px-6 py-3 rounded-2xl inline-flex items-center justify-center gap-2 transition"
             >
               <span>Masaya Git</span>
               <ArrowRight className="w-4 h-4" />

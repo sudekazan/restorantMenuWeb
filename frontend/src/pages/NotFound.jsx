@@ -15,7 +15,7 @@ export default function NotFound() {
       <div className="mt-5 flex flex-col sm:flex-row gap-2.5">
         <Link
           to="/"
-          className="inline-flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-5 py-3 rounded-2xl transition"
+          className="inline-flex items-center justify-center gap-2 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold px-5 py-3 rounded-2xl transition"
         >
           <Home className="w-4 h-4" />
           <span>Ana sayfaya dön</span>

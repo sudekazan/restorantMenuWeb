@@ -214,7 +214,7 @@ export default function TablesSection() {
                       onClick={() => setArea(a)}
                       aria-pressed={area === a}
                       className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
-                        area === a ? 'bg-brand-600 text-white' : 'bg-muted text-ink-soft hover:text-ink'
+                        area === a ? 'bg-brand-700 text-white' : 'bg-muted text-ink-soft hover:text-ink'
                       }`}
                     >
                       {a === ALL ? 'Tümü' : a}

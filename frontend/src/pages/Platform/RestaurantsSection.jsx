@@ -4,10 +4,12 @@ import { useToast } from '../../components/ui/ToastProvider.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import { platformApi } from '../../lib/api.js';
 import { formatDateTimeTR } from '../../lib/format.js';
-import { iconBtn, primaryBtn, secondaryBtn } from '../Admin/menu/menuUi.jsx';
+import { iconBtn, inputClass, primaryBtn, secondaryBtn } from '../Admin/menu/menuUi.jsx';
 import { userErrorMessage } from '../Admin/users/userUtils.js';
 import RestaurantFormModal from './RestaurantFormModal.jsx';
 import AdminFormModal from './AdminFormModal.jsx';
+
+const REASON_MAX = 300;
 
 const byStatusThenDate = (a, b) => (b.isActive === true) - (a.isActive === true) || new Date(b.createdAt) - new Date(a.createdAt);
 
@@ -23,6 +25,7 @@ export default function RestaurantsSection() {
   const [creating, setCreating] = useState(false);
   const [adminFor, setAdminFor] = useState(null);
   const [confirm, setConfirm] = useState(null); // { restaurant, isActive }
+  const [reason, setReason] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -71,13 +74,15 @@ export default function RestaurantsSection() {
     if (!confirm) return;
     const { restaurant, isActive } = confirm;
     try {
-      replace(await platformApi.setRestaurantActive(restaurant._id, isActive));
+      const trimmed = reason.trim();
+      replace(await platformApi.setRestaurantActive(restaurant._id, isActive, isActive ? undefined : trimmed || undefined));
       toast({
         title: isActive ? `${restaurant.name} yeniden açıldı` : `${restaurant.name} askıya alındı`,
         variant: 'success',
         duration: 2500,
       });
       setConfirm(null);
+      setReason('');
     } catch (err) {
       toast({ title: 'Durum değiştirilemedi', description: userErrorMessage(err), variant: 'error' });
     }
@@ -198,7 +203,10 @@ export default function RestaurantsSection() {
                     ) : (
                       <button
                         type="button"
-                        onClick={() => setConfirm({ restaurant: r, isActive: false })}
+                        onClick={() => {
+                          setReason('');
+                          setConfirm({ restaurant: r, isActive: false });
+                        }}
                         title="Askıya al"
                         aria-label={`${r.name} askıya al`}
                         className={`${iconBtn} hover:text-rose-600`}
@@ -222,7 +230,29 @@ export default function RestaurantsSection() {
         description={
           confirm?.isActive
             ? `${confirm?.restaurant.name} personeli yeniden giriş yapabilir, QR menüsü müşterilere açılır.`
-            : `${confirm?.restaurant.name} personelinin oturumları kapanır, kimse giriş yapamaz ve QR menüsü müşterilere kapanır. Veriler silinmez; istediğiniz zaman yeniden açabilirsiniz.`
+            : (
+                <div className="space-y-3">
+                  <p>
+                    {confirm?.restaurant.name} personelinin oturumları kapanır, kimse giriş yapamaz ve QR menüsü müşterilere
+                    kapanır. Veriler silinmez; istediğiniz zaman yeniden açabilirsiniz.
+                  </p>
+                  <div className="space-y-1.5">
+                    <label htmlFor="suspend-reason" className="block text-sm font-semibold text-ink">
+                      Neden <span className="font-normal text-ink-faint">(isteğe bağlı)</span>
+                    </label>
+                    <textarea
+                      id="suspend-reason"
+                      rows={2}
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                      maxLength={REASON_MAX}
+                      placeholder="Örn. Ödeme gecikmesi"
+                      className={`${inputClass} resize-none`}
+                    />
+                    <p className="text-xs text-ink-faint">Listede restoranın yanında görünür.</p>
+                  </div>
+                </div>
+              )
         }
         confirmLabel={confirm?.isActive ? 'Yeniden Aç' : 'Askıya Al'}
         tone={confirm?.isActive ? 'primary' : 'danger'}

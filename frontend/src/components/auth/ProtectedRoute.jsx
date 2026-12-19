@@ -40,7 +40,7 @@ export default function ProtectedRoute({ roles, children }) {
             <button
               type="button"
               onClick={logout}
-              className="px-4 py-2.5 rounded-2xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white transition"
+              className="px-4 py-2.5 rounded-2xl text-sm font-semibold bg-brand-700 hover:bg-brand-800 text-white transition"
             >
               Hesap Değiştir
             </button>

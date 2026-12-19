@@ -64,7 +64,7 @@ export default function MenuTab({
             onClick={() => setActiveCategoryId('all')}
             className={`shrink-0 px-4 py-2 rounded-full text-xs font-bold transition-all ${
               activeCategoryId === 'all'
-                ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/25'
+                ? 'bg-brand-700 text-white shadow-sm shadow-brand-600/25'
                 : 'bg-card text-ink-soft border border-line hover:border-ink-faint/50'
             }`}
           >
@@ -79,7 +79,7 @@ export default function MenuTab({
                 onClick={() => setActiveCategoryId(cat._id)}
                 className={`shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all ${
                   active
-                    ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/25'
+                    ? 'bg-brand-700 text-white shadow-sm shadow-brand-600/25'
                     : 'bg-card text-ink-soft border border-line hover:border-ink-faint/50'
                 }`}
               >
@@ -182,7 +182,7 @@ export default function MenuTab({
                             className={`inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-2xl transition ${
                               unavailable
                                 ? 'bg-line text-ink-faint'
-                                : 'bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white'
+                                : 'bg-brand-50 text-brand-700 hover:bg-brand-700 hover:text-white'
                             }`}
                           >
                             <Plus className="w-4 h-4" />
@@ -213,7 +213,7 @@ export default function MenuTab({
           <button
             type="button"
             onClick={onOpenCart}
-            className="w-full bg-brand-600 hover:bg-brand-700 text-white rounded-2xl p-3.5 px-5 shadow-xl flex items-center justify-between transition active:scale-[0.99]"
+            className="w-full bg-brand-700 hover:bg-brand-800 text-white rounded-2xl p-3.5 px-5 shadow-xl flex items-center justify-between transition active:scale-[0.99]"
           >
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-xl bg-white/20 text-white font-extrabold text-xs flex items-center justify-center">

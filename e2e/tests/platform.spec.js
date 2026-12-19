@@ -6,11 +6,12 @@ import { TEST_PASSWORD } from '../support/config.js';
 const restaurantRow = (page, name) => page.getByRole('listitem').filter({ hasText: name });
 
 /** Onay penceresini açıp onaylar (askıya al / yeniden aç). */
-async function setRestaurantActive(platform, name, active) {
+async function setRestaurantActive(platform, name, active, reason) {
   await platform.getByRole('button', { name: `${name} ${active ? 'yeniden aç' : 'askıya al'}` }).click();
   const dialog = platform.getByRole('dialog', {
     name: active ? 'Restoran yeniden açılsın mı?' : 'Restoran askıya alınsın mı?',
   });
+  if (reason) await dialog.getByLabel('Neden').fill(reason);
   await dialog.getByRole('button', { name: active ? 'Yeniden Aç' : 'Askıya Al', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(restaurantRow(platform, name).getByText(active ? 'Etkin' : 'Askıda', { exact: true })).toBeVisible();
@@ -48,8 +49,12 @@ test.describe('Platform yöneticisi', () => {
     await platform.goto('/platform');
     await expect(platform).toHaveURL(/\/platform\/restaurants$/);
     await expect(restaurantRow(platform, suspended.restaurant.name).getByText('Etkin', { exact: true })).toBeVisible();
-    await setRestaurantActive(platform, suspended.restaurant.name, false);
-    await expect(restaurantRow(platform, suspended.restaurant.name).getByText(/^Askıya alındı:/)).toBeVisible();
+    await setRestaurantActive(platform, suspended.restaurant.name, false, 'Ödeme gecikmesi');
+    await expect(restaurantRow(platform, suspended.restaurant.name).getByText(/^Askıya alındı:.*· Ödeme gecikmesi$/)).toBeVisible();
+
+    // Açık personel ekranı yenilenmeden giriş sayfasına düşer
+    await expect(kitchen).toHaveURL(/\/login/);
+    await expect(kitchen.getByRole('heading', { name: 'Personel Girişi' })).toBeVisible();
 
     // QR menüsü açılmaz; API de 404 döner
     await page.reload();
@@ -59,10 +64,9 @@ test.describe('Platform yöneticisi', () => {
     expect(publicRes.status()).toBe(404);
     expect((await publicRes.json()).error.code).toBe('RESTAURANT_INACTIVE');
 
-    // Açık personel oturumu kapanır: ekran yenilenince giriş sayfasına düşer
+    // Yenilense de oturum geri gelmez
     await kitchen.reload();
     await expect(kitchen).toHaveURL(/\/login/);
-    await expect(kitchen.getByRole('heading', { name: 'Personel Girişi' })).toBeVisible();
 
     // Gerçek e-posta + doğru şifreyle giriş reddedilir
     const loginPage = await openActor();

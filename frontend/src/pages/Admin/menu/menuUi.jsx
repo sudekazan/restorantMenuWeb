@@ -5,7 +5,7 @@ export const inputClass =
   'w-full rounded-2xl bg-card border border-line px-4 py-3 text-sm text-ink placeholder:text-ink-faint focus:border-brand-500 focus:outline-none';
 export const inputErrorClass = 'border-rose-400 focus:border-rose-500';
 export const primaryBtn =
-  'px-4 py-2.5 rounded-2xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 inline-flex items-center justify-center gap-2 transition disabled:opacity-60';
+  'px-4 py-2.5 rounded-2xl text-sm font-semibold text-white bg-brand-700 hover:bg-brand-800 inline-flex items-center justify-center gap-2 transition disabled:opacity-60';
 export const secondaryBtn =
   'px-4 py-2.5 rounded-2xl text-sm font-semibold text-ink bg-muted hover:bg-line inline-flex items-center justify-center gap-2 transition disabled:opacity-60';
 export const iconBtn =

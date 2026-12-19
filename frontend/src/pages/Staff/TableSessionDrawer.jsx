@@ -129,7 +129,7 @@ export default function TableSessionDrawer({ tableId, onClose }) {
     <button
       type="button"
       onClick={() => navigate(`/staff/new-order?table=${tableId}&from=table`)}
-      className="h-10 px-3.5 rounded-xl inline-flex items-center gap-1.5 text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white transition"
+      className="h-10 px-3.5 rounded-xl inline-flex items-center gap-1.5 text-sm font-semibold bg-brand-700 hover:bg-brand-800 text-white transition"
     >
       <Plus className="w-4 h-4" />
       Sipariş ekle
@@ -521,7 +521,7 @@ function PaymentForm({ session, payments = [], remaining, currency, onPaid }) {
             aria-checked={method === value}
             onClick={() => setMethod(value)}
             className={`py-3 rounded-2xl text-sm font-semibold inline-flex items-center justify-center gap-2 border transition ${
-              method === value ? 'bg-brand-600 border-brand-500 text-white' : 'bg-muted border-line text-ink-soft hover:border-ink-faint/60'
+              method === value ? 'bg-brand-700 border-brand-500 text-white' : 'bg-muted border-line text-ink-soft hover:border-ink-faint/60'
             }`}
           >
             <Icon className="w-4 h-4" />

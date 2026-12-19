@@ -62,7 +62,7 @@ export default function Login() {
     <div className="min-h-screen bg-app text-ink flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-brand-600 text-white flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-brand-700 text-white flex items-center justify-center mx-auto">
             <ChefHat className="w-6 h-6" />
           </div>
           <div>
@@ -127,7 +127,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-bold text-sm py-3 rounded-2xl inline-flex items-center justify-center gap-2 transition"
+            className="w-full bg-brand-700 hover:bg-brand-800 disabled:opacity-60 text-white font-bold text-sm py-3 rounded-2xl inline-flex items-center justify-center gap-2 transition"
           >
             {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
             <span>{submitting ? 'Giriş yapılıyor…' : 'Giriş Yap'}</span>

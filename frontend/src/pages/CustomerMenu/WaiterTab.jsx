@@ -143,7 +143,7 @@ export default function WaiterTab({ activeCall, sendingCall, onTriggerCall }) {
           <button
             type="submit"
             disabled={!customNote.trim() || sendingCall}
-            className="bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-bold px-5 rounded-2xl shrink-0 transition"
+            className="bg-brand-700 hover:bg-brand-800 disabled:opacity-50 text-white text-xs font-bold px-5 rounded-2xl shrink-0 transition"
           >
             Gönder
           </button>

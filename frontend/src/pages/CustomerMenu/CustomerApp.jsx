@@ -388,7 +388,7 @@ export default function CustomerApp() {
   if (loading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-app">
-        <div className="w-12 h-12 rounded-2xl bg-brand-600 text-white flex items-center justify-center animate-bounce shadow-lg shadow-brand-600/30">
+        <div className="w-12 h-12 rounded-2xl bg-brand-700 text-white flex items-center justify-center animate-bounce shadow-lg shadow-brand-600/30">
           <UtensilsCrossed className="w-6 h-6" />
         </div>
         <p className="text-sm font-bold text-ink-soft mt-4">Dijital Menü Yükleniyor...</p>
@@ -407,7 +407,7 @@ export default function CustomerApp() {
         <button
           type="button"
           onClick={loadAll}
-          className="mt-5 inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-5 py-3 rounded-2xl"
+          className="mt-5 inline-flex items-center gap-2 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold px-5 py-3 rounded-2xl"
         >
           <RefreshCw className="w-4 h-4" />
           <span>Tekrar Dene</span>
@@ -532,7 +532,7 @@ export default function CustomerApp() {
               label: 'Sepetim',
               icon: ShoppingBag,
               badge: cartCount > 0 ? cartCount : activeOrdersCount > 0 ? activeOrdersCount : null,
-              badgeColor: cartCount > 0 ? 'bg-brand-600' : 'bg-blue-600',
+              badgeColor: cartCount > 0 ? 'bg-brand-700' : 'bg-blue-600',
             },
             {
               id: 'payment',
@@ -568,7 +568,7 @@ export default function CustomerApp() {
                   {tab.badge && (
                     <span
                       className={`absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold text-white flex items-center justify-center ${
-                        tab.badgeColor || 'bg-brand-600'
+                        tab.badgeColor || 'bg-brand-700'
                       }`}
                     >
                       {tab.badge}

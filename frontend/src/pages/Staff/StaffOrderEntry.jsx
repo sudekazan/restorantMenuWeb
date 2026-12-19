@@ -254,7 +254,7 @@ export default function StaffOrderEntry() {
                   aria-selected={active}
                   onClick={() => setActiveCategoryId(cat._id)}
                   className={`shrink-0 h-9 px-3.5 rounded-xl text-sm font-semibold whitespace-nowrap transition ${
-                    active ? 'bg-brand-600 text-white' : 'bg-card border border-line text-ink-soft hover:text-ink'
+                    active ? 'bg-brand-700 text-white' : 'bg-card border border-line text-ink-soft hover:text-ink'
                   }`}
                 >
                   {cat.icon && <span className="mr-1">{cat.icon}</span>}
@@ -325,7 +325,7 @@ export default function StaffOrderEntry() {
         <button
           type="button"
           onClick={() => setCartOpen(true)}
-          className="w-full h-12 px-4 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold flex items-center justify-between transition"
+          className="w-full h-12 px-4 rounded-2xl bg-brand-700 hover:bg-brand-800 text-white font-bold flex items-center justify-between transition"
         >
           <span className="inline-flex items-center gap-2">
             <ShoppingBag className="w-5 h-5" />
@@ -401,7 +401,7 @@ function ProductRow({ product, currency, inCart, onOpen, onQuickAdd }) {
         onClick={onQuickAdd}
         aria-label={hasOptions ? `${product.name} seçeneklerini aç` : `${product.name} sepete ekle`}
         className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition ${
-          unavailable ? 'bg-line text-ink-faint' : 'bg-brand-600 hover:bg-brand-700 text-white'
+          unavailable ? 'bg-line text-ink-faint' : 'bg-brand-700 hover:bg-brand-800 text-white'
         }`}
       >
         <Plus className="w-5 h-5" />
@@ -568,7 +568,7 @@ function CartPanel({
           type="button"
           onClick={onSubmit}
           disabled={Boolean(disabledReason) || submitting}
-          className="w-full h-12 rounded-2xl bg-brand-600 hover:bg-brand-700 disabled:bg-line disabled:text-ink-faint text-white font-bold inline-flex items-center justify-center gap-2 transition"
+          className="w-full h-12 rounded-2xl bg-brand-700 hover:bg-brand-800 disabled:bg-line disabled:text-ink-faint text-white font-bold inline-flex items-center justify-center gap-2 transition"
         >
           {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-4 h-4" />}
           Mutfağa Gönder
