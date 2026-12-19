@@ -160,6 +160,15 @@ S3 için gerekenler: `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S
 - **AWS S3:** `S3_ENDPOINT` boş kalır, `S3_REGION=eu-central-1` gibi. Kovanın `products/` yolunu herkese okumaya açın ya da önüne CloudFront koyun.
 - **MinIO:** `S3_FORCE_PATH_STYLE=true`.
 
+**Yerelde S3 denemesi (SeaweedFS):** Gerçek bir depo hesabı olmadan S3 modunu denemek için `docker-compose.s3-deneme.yml` dosyası var. Bu dosya S3 uyumlu bir deneme sunucusu (SeaweedFS) ekler ve backend'i ona bağlar:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.s3-deneme.yml up -d
+echo "s3.bucket.access -name menu -user anonymous -access Read,List" | docker compose -f docker-compose.yml -f docker-compose.s3-deneme.yml exec -T s3 weed shell
+```
+
+İkinci komut kovayı herkese okumaya açar; bu yapılmazsa görseller 403 verir. Yayında kullanmayın. Normal düzene dönmek için `docker compose up -d --remove-orphans` çalıştırın.
+
 Sürücü değiştirince eski görseller taşınmaz. Önceden yüklenmiş görseller eski adresten sunulmaya devam eder; yeni yüklenenler yeni depoya gider. Eski görseli silme ya da değiştirme işlemi o anda etkin olan depoda yapılır.
 
 ---

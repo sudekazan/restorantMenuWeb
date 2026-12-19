@@ -1,0 +1,33 @@
+# Yalnız yerel deneme: görselleri S3 uyumlu bir depoya (SeaweedFS) yazar.
+#   docker compose -f docker-compose.yml -f docker-compose.s3-deneme.yml up -d
+# Kova ilk açılışta herkese kapalıdır; görsellerin tarayıcıda görünmesi için bir kez okumaya açın:
+#   echo "s3.bucket.access -name menu -user anonymous -access Read,List" | docker compose -f docker-compose.yml -f docker-compose.s3-deneme.yml exec -T s3 weed shell
+# Görseller http://localhost:8333/menu/products/... adresinden sunulur.
+# Yayında kullanmayın; gerçek depo (R2, S3) için docs/kurulum.md'deki S3 ayarlarına bakın.
+services:
+  s3:
+    image: chrislusf/seaweedfs:latest
+    environment:
+      AWS_ACCESS_KEY_ID: deneme
+      AWS_SECRET_ACCESS_KEY: deneme-gizli-anahtar
+      S3_BUCKET: menu
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - s3-data:/data
+
+  backend:
+    environment:
+      STORAGE_DRIVER: s3
+      S3_BUCKET: menu
+      S3_ENDPOINT: http://s3:8333
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: deneme
+      S3_SECRET_ACCESS_KEY: deneme-gizli-anahtar
+      S3_PUBLIC_URL: http://localhost:8333/menu
+      S3_FORCE_PATH_STYLE: "true"
+    depends_on:
+      - s3
+
+volumes:
+  s3-data:
