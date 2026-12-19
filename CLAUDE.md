@@ -3,11 +3,11 @@
 Müşteri masadaki QR'ı okutur, menüden sipariş verir, garson çağırır ve öder. Personel siparişleri Kanban ekranında izler; yönetici menü, masa, kullanıcı, ayar ve raporları yönetir. Birden çok restoran (tenant) aynı sistemde çalışır.
 
 ## Yapı
-- `backend/`: Node 24 (`.nvmrc`; `nvm use`), Express 5, MongoDB (Mongoose), Socket.IO, iyzico (paket yok; `src/config/iyzico.js`'teki kendi HTTP istemcisi). Giriş: `src/server.js`, `src/app.js`.
+- `backend/`: Node 24 (`.nvmrc`; `nvm use`), Express 5, MongoDB (Mongoose 9), Socket.IO, iyzico (paket yok; `src/config/iyzico.js`'teki kendi HTTP istemcisi). Giriş: `src/server.js`, `src/app.js`.
   - `src/routes/`: `/api/v1/auth`, `/api/v1/public` (QR ile müşteri), `/api/v1/staff`, `/api/v1/admin`.
-  - `src/controllers`, `src/services` (sipariş, oturum, ödeme, QR, rapor), `src/models`, `src/validators` (zod).
+  - `src/controllers`, `src/services` (sipariş, oturum, ödeme, QR, rapor), `src/models`, `src/validators` (zod 4).
   - `scripts/seed.js`: `demo-kafe` restoranını silip yeniden kurar.
-- `frontend/`: React 18, Vite 6, Tailwind 3, React Router 6, lucide-react.
+- `frontend/`: React 18, Vite 6, Tailwind 3, React Router 7 (importlar `react-router`'dan; `/admin/*` ve `/staff/*` içindeki bağlantılar mutlak yolla yazılır), lucide-react.
   - `/m/:qrToken` müşteri menüsü (`pages/CustomerMenu`), `/staff/*` personel (`pages/Staff`), `/admin/*` yönetici (`pages/Admin`), `/login`.
   - Vite `/api`, `/uploads` ve `/socket.io` isteklerini backend'e yönlendirir (`VITE_BACKEND_URL`).
 
