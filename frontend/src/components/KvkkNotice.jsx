@@ -27,11 +27,22 @@ export default function KvkkNotice({ restaurantName }) {
       <section className="space-y-1">
         <h3 className="text-sm font-extrabold text-ink">2. İşlenen kişisel veriler</h3>
         <ul className="list-disc pl-4 space-y-0.5">
-          <li>Online ödemede vermeniz hâlinde ad, soyad, e-posta adresi ve telefon numarası</li>
+          <li>Kartla (online) ödemede ad, soyad, e-posta adresi ve cep telefonu numarası</li>
           <li>Sipariş bilgileri (masa, ürünler, tutarlar, sipariş zamanı)</li>
           <li>Ödeme bilgileri (tutar, bahşiş, ödeme yöntemi ve durumu)</li>
           <li>Ödeme sırasında ödeme kuruluşuna iletilen IP adresi</li>
         </ul>
+        <p>
+          Ad, soyad, e-posta ve telefon kartla ödemede zorunludur: ödeme kuruluşu iyzico, ödemeyi alabilmek için
+          alıcı bilgisini istemektedir; bu bilgiler olmadan ödeme sözleşmesi kurulamaz ve ifa edilemez. Bu bilgiler
+          yalnızca ödemenin gerçekleştirilmesi için iyzico'ya iletilir, ödeme kaydında ayrıca saklanmaz. Nakit ya da
+          masada fiziksel POS ile ödemede bu bilgiler istenmez.
+        </p>
+        <p>
+          Ödeme ekranında &quot;Bilgilerimi bu cihazda hatırla&quot; kutucuğunu işaretlerseniz bu bilgiler yalnızca
+          kullandığınız cihazın tarayıcısında saklanır, sunucularımıza ayrıca kaydedilmez. Kutucuğu kaldırdığınızda
+          cihazdaki kayıt silinir. Kutucuk varsayılan olarak işaretsizdir.
+        </p>
         <p>
           Kart numaranızın tamamı, son kullanma tarihi ve güvenlik kodu sistemimizde saklanmaz; kart bilgileri ödeme
           kuruluşunun formuna girilir ve ödeme kuruluşu tarafından işlenir. Ödeme kaydında yalnızca kartın markası,
@@ -47,7 +58,8 @@ export default function KvkkNotice({ restaurantName }) {
       <section className="space-y-1">
         <h3 className="text-sm font-extrabold text-ink">4. Aktarım</h3>
         <p>
-          Online ödemenin gerçekleştirilmesi için gerekli veriler ödeme hizmeti sağlayıcısı iyzico'ya aktarılır.
+          Online ödemenin gerçekleştirilmesi için gerekli veriler (ad, soyad, e-posta, telefon, IP adresi, tutar ve
+          sipariş kalemleri) ödeme hizmeti sağlayıcısı iyzico'ya aktarılır.
         </p>
       </section>
 

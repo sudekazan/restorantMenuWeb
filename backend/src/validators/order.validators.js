@@ -54,17 +54,46 @@ export const manualPaymentSchema = z.object({
 });
 
 /* Müşteri ekranından İyzico Checkout Form başlatma */
+// Ad/soyad: harf (Türkçe dahil), boşluk, kesme, nokta, tire; harfle başlar
+const PERSON_NAME_RE = /^(?:\p{L}[\p{L}\p{M}\s'’.-]*)?$/u; // boşsa yalnız "zorunlu" hatası çıksın
+// Türkiye cep: 5XXXXXXXXX, başında 0, 90, +90 ya da 0090 olabilir (boşluk, tire, parantez, nokta atlanır)
+const TR_MOBILE_RE = /^(?:\+90|0090|90|0)?(5\d{9})$/;
+
+const personName = (label) =>
+  z
+    .string({ error: `${label} zorunludur.` })
+    .trim()
+    .min(1, `${label} zorunludur.`)
+    .max(60, `${label} en fazla 60 karakter olabilir.`)
+    .regex(PERSON_NAME_RE, `${label} yalnızca harf, boşluk, kesme ve tire içerebilir.`);
+
+/** Online ödemede iyzico'nun istediği alıcı bilgisi; telefon +905XXXXXXXXX biçimine çevrilir. */
+export const iyzicoBuyerSchema = z.object(
+  {
+    name: personName('Ad'),
+    surname: personName('Soyad'),
+    email: z
+      .string({ error: 'E-posta zorunludur.' })
+      .trim()
+      .toLowerCase()
+      .min(1, 'E-posta zorunludur.')
+      .max(100, 'E-posta en fazla 100 karakter olabilir.')
+      .pipe(z.email('Geçerli bir e-posta adresi girin.')),
+    phone: z
+      .string({ error: 'Telefon zorunludur.' })
+      .trim()
+      .min(1, 'Telefon zorunludur.')
+      .transform((v) => v.replace(/[\s().-]/g, ''))
+      .pipe(z.string().regex(TR_MOBILE_RE, 'Telefonu 05XX XXX XX XX biçiminde, cep numarası olarak girin.'))
+      .transform((v) => `+90${v.match(TR_MOBILE_RE)[1]}`),
+  },
+  { error: 'Kartla ödeme için ad, soyad, e-posta ve telefon zorunludur.' }
+);
+
 export const iyzicoInitSchema = z.object({
   amount: kurus.positive().optional(), // boşsa kalan tutarın tamamı
   tipAmount: kurus.optional(),
-  buyer: z
-    .object({
-      name: z.string().trim().min(1).max(60).optional(),
-      surname: z.string().trim().min(1).max(60).optional(),
-      email: z.string().trim().email().optional(),
-      phone: z.string().trim().max(20).optional(),
-    })
-    .optional(),
+  buyer: iyzicoBuyerSchema,
 });
 
 export const qrPaymentParam = z.object({

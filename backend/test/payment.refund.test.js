@@ -16,6 +16,8 @@ import {
   refundPayment,
 } from '../src/services/payment.service.js';
 
+const BUYER = { name: 'Ayşe', surname: 'Yılmaz', email: 'ayse@example.com', phone: '05321234567' };
+
 before(connectTestDb);
 after(disconnectTestDb);
 beforeEach(clearDb);
@@ -23,7 +25,7 @@ afterEach(() => mock.restoreAll());
 
 /** Sahte modda tam akışla alınmış başarılı online ödeme. */
 async function paidOnline(fx) {
-  const init = await initializeOnlinePayment({ qrToken: fx.table.qrToken });
+  const init = await initializeOnlinePayment({ qrToken: fx.table.qrToken, buyer: BUYER });
   const { payment } = await completeIyzicoCallback({ token: init.token });
   return payment;
 }

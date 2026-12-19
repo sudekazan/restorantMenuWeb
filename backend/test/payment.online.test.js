@@ -4,6 +4,8 @@ import { appError, clearDb, connectTestDb, createFixture, disconnectTestDb, plac
 import { Payment, Table, TableSession } from '../src/models/index.js';
 import { completeIyzicoCallback, initializeOnlinePayment } from '../src/services/payment.service.js';
 
+const BUYER = { name: 'Ayşe', surname: 'Yılmaz', email: 'ayse@example.com', phone: '05321234567' };
+
 before(connectTestDb);
 after(disconnectTestDb);
 beforeEach(clearDb);
@@ -13,12 +15,12 @@ describe('Tek bekleyen online ödeme', () => {
     const fx = await createFixture({ price: 10000 });
     await placeOrder(fx, 2);
 
-    const first = await initializeOnlinePayment({ qrToken: fx.table.qrToken, amount: 5000 });
+    const first = await initializeOnlinePayment({ qrToken: fx.table.qrToken, buyer: BUYER, amount: 5000 });
     assert.equal(first.mode, 'mock');
     assert.equal(first.amount, 5000);
 
     await assert.rejects(
-      initializeOnlinePayment({ qrToken: fx.table.qrToken, amount: 5000 }),
+      initializeOnlinePayment({ qrToken: fx.table.qrToken, buyer: BUYER, amount: 5000 }),
       appError('ONLINE_PAYMENT_IN_PROGRESS', 409)
     );
     assert.equal(await Payment.countDocuments({ status: 'pending' }), 1);
@@ -33,9 +35,9 @@ describe('Tek bekleyen online ödeme', () => {
     await placeOrder(fx);
 
     const results = await Promise.allSettled([
-      initializeOnlinePayment({ qrToken: fx.table.qrToken }),
-      initializeOnlinePayment({ qrToken: fx.table.qrToken }),
-      initializeOnlinePayment({ qrToken: fx.table.qrToken }),
+      initializeOnlinePayment({ qrToken: fx.table.qrToken, buyer: BUYER }),
+      initializeOnlinePayment({ qrToken: fx.table.qrToken, buyer: BUYER }),
+      initializeOnlinePayment({ qrToken: fx.table.qrToken, buyer: BUYER }),
     ]);
     const ok = results.filter((r) => r.status === 'fulfilled');
     const rejected = results.filter((r) => r.status === 'rejected');
@@ -48,11 +50,11 @@ describe('Tek bekleyen online ödeme', () => {
     const fx = await createFixture({ price: 10000 });
     await placeOrder(fx);
 
-    const first = await initializeOnlinePayment({ qrToken: fx.table.qrToken });
+    const first = await initializeOnlinePayment({ qrToken: fx.table.qrToken, buyer: BUYER });
     // 30 dakika geçmiş gibi
     await Payment.updateOne({ _id: first.paymentId }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
 
-    const second = await initializeOnlinePayment({ qrToken: fx.table.qrToken });
+    const second = await initializeOnlinePayment({ qrToken: fx.table.qrToken, buyer: BUYER });
     assert.notEqual(String(second.paymentId), String(first.paymentId));
 
     const old = await Payment.findById(first.paymentId);
@@ -69,7 +71,7 @@ describe('Tek bekleyen online ödeme', () => {
     const fx = await createFixture({ price: 10000 });
     await placeOrder(fx);
 
-    const init = await initializeOnlinePayment({ qrToken: fx.table.qrToken, tipAmount: 500 });
+    const init = await initializeOnlinePayment({ qrToken: fx.table.qrToken, buyer: BUYER, tipAmount: 500 });
     const res = await completeIyzicoCallback({ token: init.token });
     assert.equal(res.status, 'success');
     assert.equal(res.payment.status, 'success');
@@ -88,7 +90,7 @@ describe('Tek bekleyen online ödeme', () => {
     const fx = await createFixture({ price: 10000 });
     await placeOrder(fx);
 
-    const init = await initializeOnlinePayment({ qrToken: fx.table.qrToken });
+    const init = await initializeOnlinePayment({ qrToken: fx.table.qrToken, buyer: BUYER });
     const res = await completeIyzicoCallback({ token: init.token, mockStatus: 'failure' });
     assert.equal(res.status, 'failed');
 
@@ -97,6 +99,6 @@ describe('Tek bekleyen online ödeme', () => {
     assert.equal((await Table.findById(fx.table._id)).status, 'occupied');
 
     // Yeni ödeme başlatılabilir
-    await initializeOnlinePayment({ qrToken: fx.table.qrToken });
+    await initializeOnlinePayment({ qrToken: fx.table.qrToken, buyer: BUYER });
   });
 });

@@ -404,13 +404,13 @@ export default function CustomerApp() {
   };
 
   /* ---------- ONLINE ÖDEME (İYZİCO) BAŞLATMA ---------- */
-  const handleInitOnlinePayment = async ({ amount, tipAmount }) => {
+  const handleInitOnlinePayment = async ({ amount, tipAmount, buyer }) => {
     try {
-      return await publicApi.initIyzico(qrToken, { amount, tipAmount });
+      return await publicApi.initIyzico(qrToken, { amount, tipAmount, buyer });
     } catch (err) {
       toast({
         title: 'Ödeme Başlatılamadı',
-        description: err.message,
+        description: err.details?.[0]?.message || err.message,
         variant: 'error',
       });
       return null;

@@ -4,6 +4,7 @@ import { PENDING_PAYMENT_TTL_MS, REFUND_STUCK_AFTER_MS } from '../models/Payment
 import { env } from '../config/env.js';
 import { iyzicoClient, kurusToTl, resolveIyzicoConfig, tlToKurus } from '../config/iyzico.js';
 import { AppError } from '../utils/AppError.js';
+import { iyzicoBuyerSchema } from '../validators/order.validators.js';
 import { EVENTS, emitToCustomer, emitToStaff } from '../sockets/emitter.js';
 import { getActiveSession, recalculateSession, resolveTableByToken } from './session.service.js';
 
@@ -279,7 +280,14 @@ export async function recordManualPayment({ restaurantId, sessionId, method, amo
  * 2) Müşteri ekranından İyzico Checkout Form başlatır.
  * Oturum başına tek bekleyen online ödeme olabilir (Payment'taki kısmi tekil indeks kilidi).
  */
-export async function initializeOnlinePayment({ qrToken, amount, tipAmount = 0, buyer = {}, clientIp = '127.0.0.1' }) {
+export async function initializeOnlinePayment({ qrToken, amount, tipAmount = 0, buyer, clientIp = '127.0.0.1' }) {
+  // Servis doğrudan çağrılsa da alıcı bilgisi zorunlu; iyzico'ya sahte değer gitmez
+  const buyerCheck = iyzicoBuyerSchema.safeParse(buyer);
+  if (!buyerCheck.success) {
+    throw AppError.badRequest(buyerCheck.error.issues[0].message, 'INVALID_BUYER');
+  }
+  const validBuyer = buyerCheck.data;
+
   const { table } = await resolveTableByToken(qrToken);
   const restaurant = await Restaurant.findById(table.restaurant).select(
     '+iyzico.apiKey +iyzico.secretKey +iyzico.subMerchantKey'
@@ -372,8 +380,7 @@ export async function initializeOnlinePayment({ qrToken, amount, tipAmount = 0, 
   const callbackUrl = `${env.apiBaseUrl}/api/v1/public/payments/iyzico/callback`;
   const city = restaurant.address?.city || 'Istanbul';
   const addressLine = restaurant.address?.line || `${restaurant.name} - Masa ${table.number}`;
-  const buyerName = buyer.name || 'Misafir';
-  const buyerSurname = buyer.surname || `Masa ${table.number}`;
+  const { name: buyerName, surname: buyerSurname } = validBuyer;
 
   const requestPayload = {
     locale: 'tr',
@@ -389,8 +396,8 @@ export async function initializeOnlinePayment({ qrToken, amount, tipAmount = 0, 
       id: session.sessionKey.slice(0, 24),
       name: buyerName,
       surname: buyerSurname,
-      gsmNumber: buyer.phone || '+905555555555',
-      email: buyer.email || 'misafir@qrmenu.local',
+      gsmNumber: validBuyer.phone,
+      email: validBuyer.email,
       identityNumber: '11111111110',
       registrationAddress: addressLine,
       ip: clientIp,
@@ -893,17 +900,23 @@ export async function flagStuckRefunds({ now = new Date() } = {}) {
 }
 
 /**
+ * Uyarı gerektiren ödeme koşulları. Yöneticinin aynı durumdayken "çözüldü" diye kapattığı ödemeler
+ * listelenmez; ödeme sonradan başka bir uyarı durumuna geçerse yeniden görünür.
+ */
+const notResolvedIn = (status) => ({ 'attentionResolved.status': { $ne: status } });
+const ATTENTION_FILTER = {
+  $or: [
+    { status: 'refunding', refundStuck: true, ...notResolvedIn('refunding') },
+    { status: 'refund_failed', ...notResolvedIn('refund_failed') },
+    { status: 'success', overpaid: true, ...notResolvedIn('success') },
+  ],
+};
+
+/**
  * 7) Yöneticinin elle kontrol etmesi gereken ödemeler: takılı iade, yarım kalan iade, fazla ödeme.
  */
 export async function listPaymentsNeedingAttention(restaurantId, { limit = 50 } = {}) {
-  return Payment.find({
-    restaurant: restaurantId,
-    $or: [
-      { status: 'refunding', refundStuck: true },
-      { status: 'refund_failed' },
-      { status: 'success', overpaid: true },
-    ],
-  })
+  return Payment.find({ restaurant: restaurantId, ...ATTENTION_FILTER })
     .sort({ updatedAt: -1 })
     .limit(limit)
     .select(
@@ -911,4 +924,36 @@ export async function listPaymentsNeedingAttention(restaurantId, { limit = 50 } 
     )
     .populate('table', 'number name')
     .lean();
+}
+
+/**
+ * 8) Kontrol gerektiren ödemenin uyarısını kapatır ("çözüldü olarak işaretle").
+ * Para durumu değişmez (status, amount, refundedAmount, refundStuck...): yalnız kim, ne zaman ve hangi notla
+ * kapattığı kaydedilir. Oturum ve rapor hesapları bu alanı kullanmaz.
+ */
+export async function resolvePaymentAttention({ paymentId, restaurantId, userId, note }) {
+  const payment = await Payment.findOne({ _id: paymentId, restaurant: restaurantId }).select('status attentionResolved').lean();
+  if (!payment) throw AppError.notFound('Ödeme bulunamadı.');
+
+  const attentionResolved = { at: new Date(), by: userId, note, status: payment.status };
+  const updated = await Payment.findOneAndUpdate(
+    { _id: paymentId, restaurant: restaurantId, status: payment.status, ...ATTENTION_FILTER },
+    { $set: { attentionResolved } },
+    { returnDocument: 'after', projection: { status: 1, attentionResolved: 1 } }
+  ).lean();
+
+  if (!updated) {
+    if (payment.attentionResolved?.status === payment.status) {
+      throw AppError.conflict('Bu ödeme zaten çözüldü olarak işaretlenmiş.', 'ATTENTION_ALREADY_RESOLVED');
+    }
+    throw AppError.conflict('Bu ödeme kontrol gerektirmiyor; işaretlenecek bir uyarı yok.', 'ATTENTION_NOT_NEEDED');
+  }
+
+  logPayment('info', 'Kontrol gerektiren ödeme çözüldü olarak işaretlendi', {
+    paymentId: String(paymentId),
+    restaurantId: String(restaurantId),
+    status: updated.status,
+    by: String(userId),
+  });
+  return updated;
 }

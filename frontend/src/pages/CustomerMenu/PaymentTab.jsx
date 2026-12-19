@@ -74,6 +74,80 @@ function writePending(qrToken, value) {
   }
 }
 
+/*
+ * Online ödemede alıcı bilgisi (iyzico zorunlu tutar). "Bu cihazda hatırla" işaretliyse
+ * yalnızca bu tarayıcıda saklanır; sunucuya ayrıca kaydedilmez. Kutucuk kaldırılınca silinir.
+ */
+const BUYER_KEY = 'qrmenu:buyer';
+const EMPTY_BUYER = { name: '', surname: '', email: '', phone: '' };
+const PERSON_NAME_RE = /^\p{L}[\p{L}\p{M}\s'’.-]*$/u;
+const TR_MOBILE_RE = /^(?:\+90|0090|90|0)?(5\d{9})$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function readSavedBuyer() {
+  try {
+    const v = JSON.parse(localStorage.getItem(BUYER_KEY) || 'null');
+    if (!v || typeof v !== 'object') return null;
+    return {
+      name: String(v.name || ''),
+      surname: String(v.surname || ''),
+      email: String(v.email || ''),
+      phone: String(v.phone || ''),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeSavedBuyer(value) {
+  try {
+    if (value) localStorage.setItem(BUYER_KEY, JSON.stringify(value));
+    else localStorage.removeItem(BUYER_KEY);
+  } catch {
+    // Gizli sekme vb.: saklanamazsa her ödemede yeniden girilir
+  }
+}
+
+/** Sunucudaki kurallarla aynı; hata yoksa boş metin döner. */
+function validateBuyerField(field, raw) {
+  const v = String(raw || '').trim();
+  if (field === 'name' || field === 'surname') {
+    const label = field === 'name' ? 'Ad' : 'Soyad';
+    if (!v) return `${label} zorunludur.`;
+    if (v.length > 60) return `${label} en fazla 60 karakter olabilir.`;
+    if (!PERSON_NAME_RE.test(v)) return `${label} yalnızca harf, boşluk, kesme ve tire içerebilir.`;
+    return '';
+  }
+  if (field === 'email') {
+    if (!v) return 'E-posta zorunludur.';
+    if (v.length > 100 || !EMAIL_RE.test(v)) return 'Geçerli bir e-posta adresi girin.';
+    return '';
+  }
+  if (field === 'phone') {
+    if (!v) return 'Telefon zorunludur.';
+    if (!TR_MOBILE_RE.test(v.replace(/[\s().-]/g, ''))) {
+      return 'Telefonu 05XX XXX XX XX biçiminde, cep numarası olarak girin.';
+    }
+    return '';
+  }
+  return '';
+}
+
+const BUYER_FIELDS = [
+  { id: 'name', label: 'Ad', type: 'text', autoComplete: 'given-name', inputMode: 'text', autoCapitalize: 'words' },
+  { id: 'surname', label: 'Soyad', type: 'text', autoComplete: 'family-name', inputMode: 'text', autoCapitalize: 'words' },
+  { id: 'email', label: 'E-posta', type: 'email', autoComplete: 'email', inputMode: 'email', autoCapitalize: 'none' },
+  {
+    id: 'phone',
+    label: 'Cep telefonu',
+    type: 'tel',
+    autoComplete: 'tel',
+    inputMode: 'tel',
+    autoCapitalize: 'none',
+    placeholder: '05XX XXX XX XX',
+  },
+];
+
 export default function PaymentTab({
   session,
   orders = [],
@@ -96,6 +170,15 @@ export default function PaymentTab({
   const [checkoutData, setCheckoutData] = useState(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [kvkkOpen, setKvkkOpen] = useState(false);
+
+  // Kartla ödeme seçilince açılan alıcı bilgisi formu
+  const [cardFormOpen, setCardFormOpen] = useState(false);
+  const [savedBuyer] = useState(() => readSavedBuyer());
+  const [buyer, setBuyer] = useState(() => savedBuyer || EMPTY_BUYER);
+  const [rememberBuyer, setRememberBuyer] = useState(() => Boolean(savedBuyer));
+  const [buyerErrors, setBuyerErrors] = useState({});
+  const [buyerFormError, setBuyerFormError] = useState('');
+  const fieldRefs = useRef({});
 
   const { qrToken } = useParams();
   const [pending, setPendingState] = useState(() => readPending(qrToken));
@@ -149,13 +232,50 @@ export default function PaymentTab({
   const tipAmount = Math.round((payAmount * tipPercent) / 100);
   const totalCharged = payAmount + tipAmount;
 
+  const handleBuyerChange = (field, value) => {
+    setBuyer((b) => ({ ...b, [field]: value }));
+    // Hata gösterilen alan düzelince hata hemen kalksın
+    if (buyerErrors[field] && !validateBuyerField(field, value)) {
+      setBuyerErrors((e) => ({ ...e, [field]: '' }));
+    }
+  };
+
+  const handleBuyerBlur = (field) => {
+    setBuyerErrors((e) => ({ ...e, [field]: validateBuyerField(field, buyer[field]) }));
+  };
+
+  const handleRememberChange = (checked) => {
+    setRememberBuyer(checked);
+    if (!checked) writeSavedBuyer(null);
+  };
+
   const handleStartOnlinePayment = async () => {
     if (payAmount <= 0 || loadingCheckout) return;
+
+    const errors = Object.fromEntries(BUYER_FIELDS.map((f) => [f.id, validateBuyerField(f.id, buyer[f.id])]));
+    setBuyerErrors(errors);
+    const firstInvalid = BUYER_FIELDS.find((f) => errors[f.id]);
+    if (firstInvalid) {
+      setBuyerFormError('Kartla ödeme için işaretli alanları düzeltin.');
+      fieldRefs.current[firstInvalid.id]?.focus();
+      return;
+    }
+    setBuyerFormError('');
+
+    const cleanBuyer = {
+      name: buyer.name.trim(),
+      surname: buyer.surname.trim(),
+      email: buyer.email.trim(),
+      phone: buyer.phone.trim(),
+    };
+    writeSavedBuyer(rememberBuyer ? cleanBuyer : null);
+
     setLoadingCheckout(true);
     try {
       const data = await onInitOnlinePayment({
         amount: payAmount,
         tipAmount,
+        buyer: cleanBuyer,
       });
       if (data) {
         setCheckoutData(data);
@@ -376,19 +496,128 @@ export default function PaymentTab({
               </div>
             )}
 
-            {allowOnlinePayment && !pending && (
+            {allowOnlinePayment && !pending && !cardFormOpen && (
               <button
                 type="button"
-                disabled={payAmount <= 0 || loadingCheckout}
-                onClick={handleStartOnlinePayment}
+                disabled={payAmount <= 0}
+                onClick={() => setCardFormOpen(true)}
                 className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-bold py-4 px-5 rounded-2xl shadow-lg shadow-brand-600/25 flex items-center justify-between transition active:scale-[0.99]"
               >
                 <div className="flex items-center gap-2.5">
                   <CreditCard className="w-5 h-5" />
-                  <span>{loadingCheckout ? 'İyzico Hazırlanıyor...' : 'Kredi / Banka Kartı ile Öde'}</span>
+                  <span>Kredi / Banka Kartı ile Öde</span>
                 </div>
                 <span className="font-extrabold">{formatKurus(totalCharged, currency)}</span>
               </button>
+            )}
+
+            {allowOnlinePayment && !pending && cardFormOpen && (
+              <form
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleStartOnlinePayment();
+                }}
+                className="rounded-2xl border border-line p-4 space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-ink flex items-center gap-1.5">
+                      <CreditCard className="w-4 h-4 text-brand-600" />
+                      <span>Kartla ödeme bilgileri</span>
+                    </h3>
+                    <p className="text-[11px] text-ink-faint mt-0.5">
+                      Ödeme kuruluşu iyzico, kartla ödemede bu bilgileri zorunlu istiyor.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCardFormOpen(false);
+                      setBuyerErrors({});
+                      setBuyerFormError('');
+                    }}
+                    aria-label="Kartla ödemeden vazgeç"
+                    className="w-8 h-8 shrink-0 rounded-full bg-muted text-ink-soft flex items-center justify-center"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  {BUYER_FIELDS.map((f) => {
+                    const error = buyerErrors[f.id];
+                    const inputId = `buyer-${f.id}`;
+                    return (
+                      <div key={f.id} className={f.id === 'name' || f.id === 'surname' ? '' : 'col-span-2'}>
+                        <label htmlFor={inputId} className="block text-xs font-semibold text-ink-soft mb-1">
+                          {f.label}
+                        </label>
+                        <input
+                          id={inputId}
+                          ref={(el) => {
+                            fieldRefs.current[f.id] = el;
+                          }}
+                          type={f.type}
+                          name={f.autoComplete}
+                          autoComplete={f.autoComplete}
+                          inputMode={f.inputMode}
+                          autoCapitalize={f.autoCapitalize}
+                          spellCheck={false}
+                          placeholder={f.placeholder}
+                          maxLength={f.id === 'email' ? 100 : f.id === 'phone' ? 20 : 60}
+                          value={buyer[f.id]}
+                          onChange={(e) => handleBuyerChange(f.id, e.target.value)}
+                          onBlur={() => handleBuyerBlur(f.id)}
+                          aria-invalid={error ? 'true' : 'false'}
+                          aria-describedby={error ? `${inputId}-error` : undefined}
+                          className={`w-full rounded-2xl border bg-app px-4 py-2.5 text-base font-semibold text-ink focus:bg-card focus:outline-none ${
+                            error ? 'border-rose-200 focus:border-rose-200' : 'border-line focus:border-brand-500'
+                          }`}
+                        />
+                        {error && (
+                          <p id={`${inputId}-error`} className="text-xs font-semibold text-rose-700 mt-1">
+                            {error}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <label className="flex items-start gap-2 text-xs text-ink-soft cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={rememberBuyer}
+                    onChange={(e) => handleRememberChange(e.target.checked)}
+                    className="w-4 h-4 mt-0.5 accent-brand-600"
+                  />
+                  <span>
+                    Bilgilerimi bu cihazda hatırla
+                    <span className="block text-[11px] text-ink-faint">
+                      Yalnızca bu tarayıcıda saklanır; kutucuğu kaldırınca silinir.
+                    </span>
+                  </span>
+                </label>
+
+                {buyerFormError && (
+                  <p role="alert" className="text-xs font-semibold text-rose-700">
+                    {buyerFormError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={payAmount <= 0 || loadingCheckout}
+                  className="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-bold py-4 px-5 rounded-2xl shadow-lg shadow-brand-600/25 flex items-center justify-between transition active:scale-[0.99]"
+                >
+                  <div className="flex items-center gap-2.5">
+                    {loadingCheckout ? <Loader2 className="w-5 h-5 animate-spin" /> : <CreditCard className="w-5 h-5" />}
+                    <span>{loadingCheckout ? 'İyzico Hazırlanıyor...' : 'Kartla Ödemeye Geç'}</span>
+                  </div>
+                  <span className="font-extrabold">{formatKurus(totalCharged, currency)}</span>
+                </button>
+              </form>
             )}
 
             {allowCashPayment && (
