@@ -1,0 +1,15 @@
+{
+  "name": "qr-restaurant-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Uçtan uca tarayıcı testleri (Playwright). Backend ve frontend'i kendisi başlatır.",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report",
+    "install-browsers": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}

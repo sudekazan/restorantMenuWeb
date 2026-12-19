@@ -16,8 +16,9 @@ Müşteri masadaki QR'ı okutur, menüden sipariş verir, garson çağırır ve 
 - Demo veri: `npm --prefix backend run seed`.
 - Ortam değişkenleri için `backend/.env.example`'a bak. `backend/.env` dosyasına dokunma, içeriğini yazma.
 - Backend testleri `node:test` ile, `backend/test/` altında: `npm --prefix backend test`. Gerçek MongoDB ister; adres `MONGODB_TEST_URI` (varsayılan `mongodb://127.0.0.1:27017/qr_restaurant_test`, adı `_test` ile bitmeyen veritabanında çalışmaz).
-- Lint: `npm --prefix backend run lint`, `npm --prefix frontend run lint`. CI (`.github/workflows/ci.yml`) her push'ta lint, backend testleri ve frontend build'ini çalıştırır.
-- Frontend'de test yok; değişiklikten sonra `npm --prefix frontend run build` ile derlendiğini doğrula, sonra tarayıcıda dene.
+- Lint: `npm --prefix backend run lint`, `npm --prefix frontend run lint`. CI (`.github/workflows/ci.yml`) her push'ta lint, backend testleri, frontend build'i ve uçtan uca testleri (yalnız Chromium) çalıştırır.
+- Frontend'de birim testi yok; değişiklikten sonra `npm --prefix frontend run build` ile derlendiğini doğrula, sonra tarayıcıda dene.
+- Uçtan uca testler (Playwright, `e2e/`): ilk sefer `npm --prefix e2e install` ve `npm --prefix e2e run install-browsers`, sonra `npm --prefix e2e test`. Backend'i (5151) ve frontend'i (5174) kendisi başlatır; `qr_restaurant_e2e_test` veritabanını boşaltıp her testte kendi verisini kurar, sahte ödeme kullanır, `backend/.env`'i okumaz. Telefon görünümü (375 px) yalnız adında `@telefon` olan testlerde çalışır. Başarısız testin ekran görüntüsü ve izi `e2e/test-results/`, rapor `npm --prefix e2e run report`.
 - Docker: `cp .env.example .env`, sonra `docker compose up -d --build` (site `http://localhost:8080`). Kök `.env` compose içindir, `backend/.env`'den ayrıdır. Sunucu kurulumu, güncelleme ve geri alma: `docs/kurulum.md`.
 - Yedek: `MONGODB_URI=... npm --prefix backend run backup` (Docker'da `docker compose run --rm backup /scripts/backup.sh`); geri yükleme `npm --prefix backend run restore -- <dosya.tar>`. Adı `_test` ile bitmeyen veritabanına `--yes` olmadan yüklemez; geliştirme veritabanına deneme amaçlı geri yükleme yapma.
 - Görsel depolama `STORAGE_DRIVER` ile seçilir: `local` (varsayılan) ya da `s3` (`src/storage/`). iyzico sandbox denemesi: `docs/iyzico-sandbox.md`.
