@@ -28,7 +28,7 @@ export async function updateCategory(req, res) {
   const update = { ...req.body };
   if (update.name) update.slug = slugify(update.name);
   const category = await Category.findOneAndUpdate({ _id: req.params.id, restaurant: req.restaurantId }, update, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   });
   if (!category) throw AppError.notFound('Kategori bulunamadı.');

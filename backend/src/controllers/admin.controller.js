@@ -14,7 +14,7 @@ export async function getMyRestaurant(req, res) {
 
 export async function updateMyRestaurant(req, res) {
   // İç içe alanlar (settings, address) kısmi güncellensin diye dot-path'e çevrilir
-  const restaurant = await Restaurant.findByIdAndUpdate(req.restaurantId, { $set: toDotPaths(req.body) }, { new: true, runValidators: true });
+  const restaurant = await Restaurant.findByIdAndUpdate(req.restaurantId, { $set: toDotPaths(req.body) }, { returnDocument: 'after', runValidators: true });
   ok(res, restaurant);
 }
 
@@ -26,7 +26,7 @@ export async function updateRestaurantIyzico(req, res) {
   if (req.body.secretKey !== undefined) updates['iyzico.secretKey'] = encryptSecret(req.body.secretKey);
   if (req.body.subMerchantKey !== undefined) updates['iyzico.subMerchantKey'] = encryptSecret(req.body.subMerchantKey);
 
-  const restaurant = await Restaurant.findByIdAndUpdate(req.restaurantId, { $set: updates }, { new: true });
+  const restaurant = await Restaurant.findByIdAndUpdate(req.restaurantId, { $set: updates }, { returnDocument: 'after' });
   ok(res, restaurant);
 }
 

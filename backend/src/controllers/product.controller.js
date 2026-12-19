@@ -37,7 +37,7 @@ export async function createProduct(req, res) {
 export async function updateProduct(req, res) {
   if (req.body.category) await assertCategory(req.restaurantId, req.body.category);
   const product = await Product.findOneAndUpdate({ _id: req.params.id, restaurant: req.restaurantId }, req.body, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   });
   if (!product) throw AppError.notFound('Ürün bulunamadı.');
@@ -92,7 +92,7 @@ export async function setAvailability(req, res) {
   const product = await Product.findOneAndUpdate(
     { _id: req.params.id, restaurant: req.restaurantId, isActive: true },
     { isAvailable: req.body.isAvailable },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!product) throw AppError.notFound('Ürün bulunamadı.');
   const availabilityPayload = { productId: product._id, isAvailable: product.isAvailable };

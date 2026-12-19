@@ -228,7 +228,7 @@ export async function recordManualPayment({ restaurantId, sessionId, method, amo
       $expr: { $gte: [{ $subtract: ['$totalAmount', '$paidAmount'] }, payAmount] },
     },
     { $inc: { paidAmount: payAmount } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!reserved) {
     const fresh = await TableSession.findById(session._id);
@@ -526,7 +526,7 @@ export async function completeIyzicoCallback({ token, mockStatus }) {
           'iyzico.rawResponse': result,
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!failed) {
       // Eşzamanlı başka bir callback sonuçlandırdı
@@ -562,7 +562,7 @@ export async function completeIyzicoCallback({ token, mockStatus }) {
       },
       $unset: { expiresAt: 1 },
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   if (!updatedPayment) {
@@ -673,7 +673,7 @@ export async function cancelOnlinePayment({ qrToken, paymentId, cancelKey }) {
         'iyzico.errorMessage': 'Ödeme müşteri tarafından iptal edildi.',
       },
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!cancelled) {
     // Bu arada sonuçlandı (ör. dönüş geldi)
@@ -697,7 +697,7 @@ export async function refundPayment({ paymentId, restaurantId, clientIp = '127.0
   const before = await Payment.findOneAndUpdate(
     { _id: paymentId, restaurant: restaurantId, status: { $in: REFUNDABLE_STATES } },
     { $set: { status: 'refunding', refundStartedAt: new Date() } },
-    { new: false }
+    { returnDocument: 'before' }
   ).select('+iyzico.rawResponse');
 
   if (!before) {
@@ -807,7 +807,7 @@ export async function refundPayment({ paymentId, restaurantId, clientIp = '127.0
   const payment = await Payment.findOneAndUpdate(
     { _id: before._id, status: 'refunding' },
     { $set, $unset: { refundStartedAt: 1, refundStuckAt: 1 } },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   // Oturumun ödenen toplamı sayılan ödemelerden (iade edilen kısım düşülerek) hesaplanır

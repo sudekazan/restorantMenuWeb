@@ -156,7 +156,7 @@ export async function updateOrderStatus({ orderId, restaurantId, status, kanbanP
   if (!Object.keys(update.$set).length) delete update.$set;
   if (!update.$set && !update.$push && !update.$unset) return Order.findById(orderId);
 
-  const updated = await Order.findOneAndUpdate(filter, update, { new: true, runValidators: true });
+  const updated = await Order.findOneAndUpdate(filter, update, { returnDocument: 'after', runValidators: true });
   if (!updated) {
     throw AppError.conflict('Sipariş bu sırada başka biri tarafından güncellendi; ekranı yenileyip tekrar deneyin.', 'ORDER_STATE_CHANGED');
   }
