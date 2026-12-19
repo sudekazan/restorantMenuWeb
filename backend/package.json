@@ -12,6 +12,8 @@
     "start": "node src/server.js",
     "seed": "node scripts/seed.js",
     "create-super-admin": "node scripts/create-super-admin.js",
+    "backup": "bash scripts/backup.sh",
+    "restore": "bash scripts/restore.sh",
     "lint": "eslint .",
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\""
   },
