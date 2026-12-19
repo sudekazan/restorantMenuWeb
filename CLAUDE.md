@@ -4,11 +4,11 @@ Müşteri masadaki QR'ı okutur, menüden sipariş verir, garson çağırır ve 
 
 ## Yapı
 - `backend/`: Node 24 (`.nvmrc`; `nvm use`), Express 5, MongoDB (Mongoose 9), Socket.IO, iyzico (paket yok; `src/config/iyzico.js`'teki kendi HTTP istemcisi). Giriş: `src/server.js`, `src/app.js`.
-  - `src/routes/`: `/api/v1/auth`, `/api/v1/public` (QR ile müşteri), `/api/v1/staff`, `/api/v1/admin`.
+  - `src/routes/`: `/api/v1/auth`, `/api/v1/public` (QR ile müşteri), `/api/v1/staff`, `/api/v1/admin`, `/api/v1/platform` (yalnız super_admin).
   - `src/controllers`, `src/services` (sipariş, oturum, ödeme, QR, rapor), `src/models`, `src/validators` (zod 4).
   - `scripts/seed.js`: `demo-kafe` restoranını silip yeniden kurar.
 - `frontend/`: React 18, Vite 6, Tailwind 3, React Router 7 (importlar `react-router`'dan; `/admin/*` ve `/staff/*` içindeki bağlantılar mutlak yolla yazılır), lucide-react.
-  - `/m/:qrToken` müşteri menüsü (`pages/CustomerMenu`), `/staff/*` personel (`pages/Staff`), `/admin/*` yönetici (`pages/Admin`), `/login`.
+  - `/m/:qrToken` müşteri menüsü (`pages/CustomerMenu`), `/staff/*` personel (`pages/Staff`), `/admin/*` yönetici (`pages/Admin`), `/platform/*` platform yöneticisi (`pages/Platform`), `/login`.
   - Vite `/api`, `/uploads` ve `/socket.io` isteklerini backend'e yönlendirir (`VITE_BACKEND_URL`).
 
 ## Çalıştırma
@@ -36,3 +36,4 @@ Müşteri masadaki QR'ı okutur, menüden sipariş verir, garson çağırır ve 
 - 2026-12-13: Sipariş iptali, teslim edilmiş siparişi geri alma ve ödenmemiş masayı zorla kapatma yalnız admin, manager ve cashier rollerinde; zorla kapatmada neden zorunlu.
 - 2026-12-18: Testler node:test ile ve gerçek MongoDB'de; lint ESLint ile; Node 24; KVKK metni taslak, yayından önce hukukçuya onaylatılacak.
 - 2026-12-19: Müşteri bekleyen online ödemeyi iptal edebilir; kasada bekleyen online ödeme varken uyarı çıkar, kayıt engellenmez; yarım kalan iadede iade edilen kısım düşülerek sayılır; takılı iade yalnız işaretlenir, otomatik yeniden denenmez; sipariş aşama atlama serbest.
+- 2026-12-19: mongoose 9, zod 4 ve React Router 7'ye geçildi; zod mesajları Türkçe. Herkese açık kayıt kapatıldı; restoranları super_admin `/platform`'dan açar ve askıya alır, askıdaki restoranın girişi, soketleri ve QR menüsü kapanır; ilk super_admin `npm run create-super-admin` ile ortam değişkeninden oluşur. Açık hesabı olan masada QR yenilenmez. Kontrol gerektiren ödeme notla çözülür, para durumu değişmez. Online ödemede ad, soyad, e-posta ve cep telefonu zorunlu; isteğe bağlı olarak yalnız tarayıcıda hatırlanır.
