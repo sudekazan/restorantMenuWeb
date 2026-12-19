@@ -63,13 +63,26 @@ export async function deleteTable(req, res) {
   res.status(204).end();
 }
 
-/** QR token'ı yeniler: eski basılı QR kodlar geçersiz olur. */
+const TABLE_IN_USE_FOR_QR = 'Masada açık hesap var; masa kapandıktan sonra QR kodu yenileyebilirsiniz.';
+
+/**
+ * QR token'ı yeniler: eski basılı QR kodlar geçersiz olur. Masada açık oturum varken engellenir
+ * (oturmuş müşterinin elindeki menü ve ödeme bağlantısı kopmasın diye).
+ */
 export async function rotateQr(req, res) {
   const table = await Table.findOne({ _id: req.params.id, restaurant: req.restaurantId });
   if (!table) throw AppError.notFound('Masa bulunamadı.');
-  table.rotateQrToken();
-  await table.save();
-  ok(res, withMenuUrl(table));
+  if (table.currentSession) throw AppError.conflict(TABLE_IN_USE_FOR_QR, 'TABLE_IN_USE');
+
+  const qrToken = table.rotateQrToken();
+  // Koşullu yazım: kontrol ile kayıt arasında masada oturum açıldıysa token değişmez
+  const updated = await Table.findOneAndUpdate(
+    { _id: table._id, restaurant: req.restaurantId, currentSession: null },
+    { $set: { qrToken } },
+    { returnDocument: 'after' }
+  );
+  if (!updated) throw AppError.conflict(TABLE_IN_USE_FOR_QR, 'TABLE_IN_USE');
+  ok(res, withMenuUrl(updated));
 }
 
 export async function tableQrPng(req, res) {

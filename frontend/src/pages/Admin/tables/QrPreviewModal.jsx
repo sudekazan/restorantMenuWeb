@@ -40,6 +40,9 @@ export default function QrPreviewModal({ open, table, onClose, onRotate }) {
 
   if (!table) return null;
 
+  // Açık hesabı olan masada QR yenilenemez (backend 409 TABLE_IN_USE döner)
+  const inUse = !!table.currentSession;
+
   const downloadPdf = async () => {
     setPdfBusy(true);
     try {
@@ -69,7 +72,13 @@ export default function QrPreviewModal({ open, table, onClose, onRotate }) {
       subtitle={table.area || undefined}
       footer={
         <div className="flex flex-wrap gap-2 justify-end">
-          <button type="button" onClick={() => onRotate(table)} className={`${secondaryBtn} mr-auto`}>
+          <button
+            type="button"
+            onClick={() => onRotate(table)}
+            disabled={inUse}
+            title={inUse ? 'Masada açık hesap var; masa kapandıktan sonra QR kodu yenileyebilirsiniz.' : undefined}
+            className={`${secondaryBtn} mr-auto`}
+          >
             <RefreshCw className="w-4 h-4" />
             QR'ı Yenile
           </button>
@@ -94,6 +103,12 @@ export default function QrPreviewModal({ open, table, onClose, onRotate }) {
         {table.isActive === false && (
           <p className="text-sm rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3">
             Bu masa kullanım dışı. QR kodu okutulsa da menü açılmaz.
+          </p>
+        )}
+
+        {inUse && (
+          <p className="text-sm rounded-2xl bg-muted text-ink-soft px-4 py-3">
+            Masada açık hesap var. QR kodu yenilemek için önce masanın kapanmasını bekleyin.
           </p>
         )}
 

@@ -109,6 +109,11 @@ export default function TablesSection() {
       setConfirm(null);
     } catch (err) {
       toast({ title: kind === 'rotate' ? 'QR kod yenilenemedi' : 'Masa silinemedi', description: tableErrorMessage(err), variant: 'error' });
+      // Masa bu arada dolmuş olabilir: listeyi tazele ki düğmeler doğru durumu göstersin
+      if (err?.code === 'TABLE_IN_USE') {
+        setConfirm(null);
+        load();
+      }
     }
   };
 
@@ -295,7 +300,7 @@ export default function TablesSection() {
         title={confirm?.kind === 'rotate' ? "QR'ı yenile" : 'Masayı sil'}
         description={
           confirm?.kind === 'rotate'
-            ? `${tableTitle(confirm?.table)} için yeni bir QR kod oluşturulacak. Basılı eski QR kod hemen geçersiz olur ve okutulduğunda menü açılmaz. Yeni QR'ı indirip masaya yerleştirmeniz gerekir.`
+            ? `${tableTitle(confirm?.table)} için yeni bir QR kod oluşturulacak. Masadaki basılı eski QR kod hemen çalışmaz hale gelir; okutulduğunda menü açılmaz. Yeni QR'ı indirip yeniden yazdırmanız ve masaya yerleştirmeniz gerekir.`
             : `${tableTitle(confirm?.table)} kaldırılacak ve QR kodu çalışmayacak. Geçmiş siparişi olan masa silinmez, kullanım dışı bırakılır; raporlar etkilenmez.`
         }
         confirmLabel={confirm?.kind === 'rotate' ? "QR'ı Yenile" : 'Masayı Sil'}
