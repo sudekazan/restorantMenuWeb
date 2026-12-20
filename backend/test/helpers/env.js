@@ -19,3 +19,4 @@ process.env.API_BASE_URL = 'http://localhost:5050';
 process.env.CLIENT_URLS = 'http://localhost:5173';
 delete process.env.IYZICO_API_KEY;
 delete process.env.IYZICO_SECRET_KEY;
+delete process.env.SENTRY_DSN; // testler hiçbir zaman Sentry'ye olay göndermez

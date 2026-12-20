@@ -118,6 +118,12 @@ export default function Login() {
             </div>
           </div>
 
+          <div className="text-right -mt-1">
+            <Link to="/forgot-password" className="text-sm font-medium text-brand-700 hover:text-brand-800 transition">
+              Şifremi unuttum
+            </Link>
+          </div>
+
           {error && (
             <p role="alert" className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-2xl px-4 py-3">
               {error}

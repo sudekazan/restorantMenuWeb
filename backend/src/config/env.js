@@ -129,6 +129,29 @@ if (!STORAGE_DRIVERS.includes(storageDriver)) {
   if (s3Missing.length) errors.push(`STORAGE_DRIVER=s3 için eksik ayarlar: ${s3Missing.join(', ')}.`);
 }
 
+// --- E-posta (SMTP) ---
+const smtpConfig = {
+  host: process.env.SMTP_HOST?.trim() || '',
+  port: Number(process.env.SMTP_PORT) || 587,
+  secure: /^true$/i.test(process.env.SMTP_SECURE?.trim() || ''),
+  user: process.env.SMTP_USER?.trim() || '',
+  pass: process.env.SMTP_PASS || '',
+  from: process.env.MAIL_FROM?.trim() || '',
+};
+if (isProd && !smtpConfig.host) {
+  warnings.push('SMTP_HOST tanımlı değil; "Şifremi unuttum" e-postaları gönderilemez.');
+}
+if (smtpConfig.host && !smtpConfig.from) {
+  warnings.push('MAIL_FROM tanımlı değil; gönderen adresi olarak SMTP_USER kullanılır.');
+}
+
+// --- Hata takibi (Sentry) ---
+// SENTRY_DSN boşsa Sentry hiç yüklenmez, hiçbir yere istek gitmez.
+const sentryConfig = {
+  dsn: process.env.SENTRY_DSN?.trim() || '',
+  environment: process.env.SENTRY_ENVIRONMENT?.trim() || rawNodeEnv || 'development',
+};
+
 for (const message of warnings) console.warn(`[env] Uyarı: ${message}`);
 if (errors.length) {
   throw new Error(`Ortam ayarları hatalı (NODE_ENV=${rawNodeEnv || '(boş)'}):\n- ${errors.join('\n- ')}`);
@@ -158,6 +181,8 @@ export const env = Object.freeze({
     secretKey: iyzicoSecretKey,
   }),
   uploadDir: process.env.UPLOAD_DIR || 'uploads',
+  mail: Object.freeze({ ...smtpConfig, from: smtpConfig.from || smtpConfig.user }),
+  sentry: Object.freeze(sentryConfig),
   storage: Object.freeze({ driver: storageDriver, s3: Object.freeze(s3Config) }),
   timezone: process.env.APP_TIMEZONE || 'Europe/Istanbul',
   pdfFontPath: process.env.PDF_FONT_PATH || DEFAULT_PDF_FONT,

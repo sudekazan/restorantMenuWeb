@@ -1,3 +1,4 @@
+import './instrument.js';
 import http from 'http';
 import { env } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
@@ -5,6 +6,7 @@ import app from './app.js';
 import { initSocket } from './sockets/index.js';
 import { flagStuckRefunds } from './services/payment.service.js';
 import { getStorage } from './storage/index.js';
+import { flushSentry } from './config/sentry.js';
 
 const STUCK_REFUND_SCAN_MS = 5 * 60 * 1000;
 
@@ -38,6 +40,7 @@ async function bootstrap() {
     io.close();
     server.close(async () => {
       await disconnectDB();
+      await flushSentry();
       process.exit(0);
     });
     setTimeout(() => process.exit(1), 10_000).unref();

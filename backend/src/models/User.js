@@ -28,6 +28,9 @@ const userSchema = new mongoose.Schema(
     lastLoginAt: Date,
     // Şifre değiştiğinde eski JWT'leri geçersiz kılmak için
     passwordChangedAt: Date,
+    // "Şifremi unuttum": yalnız token'ın sha256 özeti ve son geçerlilik zamanı tutulur
+    passwordResetTokenHash: { type: String, select: false, index: { sparse: true } },
+    passwordResetExpiresAt: { type: Date, select: false },
   },
   { timestamps: true }
 );
@@ -35,7 +38,12 @@ const userSchema = new mongoose.Schema(
 userSchema.pre('save', async function () {
   if (!this.isModified('password')) return;
   this.password = await bcrypt.hash(this.password, 12);
-  if (!this.isNew) this.passwordChangedAt = new Date();
+  if (!this.isNew) {
+    this.passwordChangedAt = new Date();
+    // Şifre hangi yoldan değişirse değişsin bekleyen sıfırlama bağlantısı geçersizleşir
+    this.passwordResetTokenHash = undefined;
+    this.passwordResetExpiresAt = undefined;
+  }
 });
 
 userSchema.methods.comparePassword = function (candidate) {
@@ -45,6 +53,8 @@ userSchema.methods.comparePassword = function (candidate) {
 userSchema.set('toJSON', {
   transform: (_doc, ret) => {
     delete ret.password;
+    delete ret.passwordResetTokenHash;
+    delete ret.passwordResetExpiresAt;
     delete ret.__v;
     return ret;
   },

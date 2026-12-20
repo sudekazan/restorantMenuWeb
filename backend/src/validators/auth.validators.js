@@ -10,3 +10,10 @@ export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
   newPassword: password,
 });
+
+export const forgotPasswordSchema = z.object({ email });
+
+export const resetPasswordSchema = z.object({
+  token: z.string().regex(/^[a-f\d]{64}$/i, 'Şifre sıfırlama bağlantısı geçersiz.'),
+  password,
+});

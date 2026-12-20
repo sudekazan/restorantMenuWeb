@@ -171,6 +171,36 @@ echo "s3.bucket.access -name menu -user anonymous -access Read,List" | docker co
 
 Sürücü değiştirince eski görseller taşınmaz. Önceden yüklenmiş görseller eski adresten sunulmaya devam eder; yeni yüklenenler yeni depoya gider. Eski görseli silme ya da değiştirme işlemi o anda etkin olan depoda yapılır.
 
+### E-posta (SMTP)
+
+"Şifremi unuttum" bağlantısı e-postayla gider (nodemailer). Giriş ekranındaki bağlantıdan e-posta yazılır; hesap varsa, aktifse ve restoranı askıda değilse 30 dakika geçerli, tek kullanımlık bir bağlantı gönderilir. Yanıt her durumda aynıdır, hesabın var olup olmadığı belli olmaz. Yeni şifre konunca o hesabın diğer cihazlardaki oturumları kapanır.
+
+| Değişken | Not |
+|---|---|
+| `SMTP_HOST` | SMTP sunucusu (ör. `smtp.gmail.com`, `smtp.yandex.com`, Brevo/Mailgun adresi). Boşsa e-posta gönderilmez. |
+| `SMTP_PORT` | Varsayılan `587`. |
+| `SMTP_SECURE` | `465` portunda `true`, `587` (STARTTLS) portunda `false`. |
+| `SMTP_USER`, `SMTP_PASS` | SMTP kullanıcı adı ve şifresi (Gmail'de uygulama şifresi). |
+| `MAIL_FROM` | Gönderen, ör. `Restoran Menü <bildirim@ornek.com>`. Boşsa `SMTP_USER`. |
+
+Bağlantının adresi `CLIENT_URLS`'teki ilk adresle kurulur (`<adres>/reset-password?token=...`); bu yüzden ilk adres sitenin gerçek `https://` adresi olmalı.
+
+`SMTP_HOST` boşken yayın dışında (`NODE_ENV` production değilse) e-posta gönderilmez, içeriği bağlantıyla birlikte backend loguna yazılır; yerelde böyle denenebilir. Yayında (`production`) bağlantı loga yazılmaz, yalnız uyarı çıkar. Docker'da değişkenler kök `.env`'den backend'e geçer; değiştirdikten sonra `docker compose up -d`.
+
+### Hata takibi (Sentry)
+
+İsteğe bağlıdır. DSN girilmezse tamamen kapalıdır: Sentry paketi yüklenmez, hiçbir yere istek gitmez.
+
+1. [sentry.io](https://sentry.io)'da hesap açın; biri Node.js (backend), biri React (frontend) olmak üzere iki proje oluşturun (tek proje de olur).
+2. Her projenin "Client Keys (DSN)" adresini kopyalayın.
+3. Docker'da kök `.env`'e `SENTRY_DSN` (backend) ve `VITE_SENTRY_DSN` (frontend) yazın, isteğe bağlı `SENTRY_ENVIRONMENT` (ör. `production`). Frontend DSN'i imaja derlenirken gömüldüğü için `docker compose up -d --build` çalıştırın. Docker'sız: `backend/.env`'e `SENTRY_DSN`, frontend için derlemeden önce `frontend/.env.local`'a `VITE_SENTRY_DSN`.
+
+Ne gider, ne gitmez:
+
+- Backend'den yalnız beklenmeyen hatalar (5xx) gider; doğrulama, yetki, bulunamadı gibi 4xx hatalar gitmez. Çökme (`uncaughtException`) ve yakalanmamış söz (`unhandledRejection`) hataları da gider.
+- Kişisel veri gönderilmez: istek başlıkları (oturum anahtarı, çerez), istek gövdesi (şifre, kart, ad, e-posta, telefon) ve konsol logları silinir; URL'deki QR token'ı ve `?token=` gibi değerler `[gizli]` olarak maskelenir. Kullanıcıdan yalnız kullanıcı id'si, rol ve restoran id'si eklenir.
+- Performans izleme ve oturum kaydı (replay) kapalıdır.
+
 ---
 
 ## 4. İlk platform yöneticisi (super_admin)
@@ -275,6 +305,8 @@ Yeni sürüm veritabanında bir değişiklik yaptıysa (ör. yeni alanlar) eski 
 - [ ] **fraudStatus:** iyzico belgesi ödemenin yalnız `fraudStatus: 1` ise onaylanmış sayılmasını öneriyor. Uygulama şu an yalnız `status` ve `paymentStatus` alanlarına bakıyor (`payment.service.js:510` ve `:660`). Canlıdan önce ele alınmalı.
 - [ ] **`TRUST_PROXY`:** Caddy (ya da nginx) ve frontend kabı varsa `2`. Yanlış olursa hız sınırı (rate limit) tüm müşterileri tek IP gibi görür ya da sahte IP'ye kanar.
 - [ ] **`CLIENT_URLS`, `API_BASE_URL`, `PUBLIC_MENU_URL`:** Gerçek `https://` alan adıyla, sonunda `/` olmadan. QR kodlar `PUBLIC_MENU_URL` ile basılır; sonradan değişirse masa QR'larının yeniden basılması gerekir.
+- [ ] **E-posta:** `SMTP_*` ve `MAIL_FROM` dolu; "Şifremi unuttum" bir kez denendi, e-posta geldi (istenmeyen klasörüne de bakın).
+- [ ] **Hata takibi (isteğe bağlı):** `SENTRY_DSN` ve `VITE_SENTRY_DSN` girildiyse Sentry'de ilk hatanın geldiği görüldü.
 - [ ] **Gizli anahtarlar:** `JWT_SECRET` ve `ENCRYPTION_SECRET` rastgele, farklı ve güvenli bir yerde saklanıyor. `.env` dosyasının izni `600`.
 - [ ] **super_admin:** Hesap oluşturuldu, `SUPER_ADMIN_*` değerleri `.env`'den silindi.
 - [ ] **Yedek:** Gece yedeği kuruldu, bir kez geri yükleme denendi (`_test` ile biten bir veritabanına), yedekler sunucu dışına da kopyalanıyor.

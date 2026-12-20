@@ -101,6 +101,8 @@ export const authApi = {
   me: () => apiFetch('/auth/me', { auth: true }),
   changePassword: ({ currentPassword, newPassword }) =>
     apiFetch('/auth/me/password', { method: 'PATCH', body: { currentPassword, newPassword }, auth: true }),
+  forgotPassword: ({ email }) => apiFetch('/auth/forgot-password', { method: 'POST', body: { email } }),
+  resetPassword: ({ token, password }) => apiFetch('/auth/reset-password', { method: 'POST', body: { token, password } }),
 };
 
 /* ---------- PERSONEL / MUTFAK API ---------- */

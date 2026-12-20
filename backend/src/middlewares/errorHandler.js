@@ -3,12 +3,13 @@ import multer from 'multer';
 import { ZodError } from 'zod';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
+import { captureUnexpected } from '../config/sentry.js';
 
 export function notFound(req, _res, next) {
   next(AppError.notFound(`Endpoint bulunamadı: ${req.method} ${req.originalUrl}`));
 }
 
-export function errorHandler(err, _req, res, _next) {
+export function errorHandler(err, req, res, _next) {
   let status = err.statusCode || 500;
   let code = typeof err.code === 'string' ? err.code : undefined;
   let message = err.message || 'Sunucu hatası.';
@@ -53,6 +54,7 @@ export function errorHandler(err, _req, res, _next) {
 
   if (status >= 500) {
     console.error('[error]', err);
+    captureUnexpected(err, req); // yalnız 5xx; SENTRY_DSN yoksa hiçbir şey yapmaz
     if (env.isProd) message = 'Beklenmeyen bir sunucu hatası oluştu.';
   }
 

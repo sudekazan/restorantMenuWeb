@@ -32,7 +32,12 @@ services:
         condition: service_healthy
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        # Hata takibi (isteğe bağlı). Değişince imajı yeniden derleyin: docker compose up -d --build
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+        VITE_SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
     restart: unless-stopped
     ports:
       # Varsayılan yalnız bu bilgisayardan erişilir (127.0.0.1). Önde Caddy varsa böyle kalmalı.

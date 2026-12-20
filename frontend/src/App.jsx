@@ -5,6 +5,8 @@ import { ADMIN_ROLES, AuthProvider, PLATFORM_ROLES, STAFF_ROLES } from './contex
 import ProtectedRoute from './components/auth/ProtectedRoute.jsx';
 import HomeLanding from './pages/HomeLanding.jsx';
 import Login from './pages/Login.jsx';
+import ForgotPassword from './pages/ForgotPassword.jsx';
+import ResetPassword from './pages/ResetPassword.jsx';
 import CustomerApp from './pages/CustomerMenu/CustomerApp.jsx';
 import StaffApp from './pages/Staff/StaffApp.jsx';
 import AdminApp from './pages/Admin/AdminApp.jsx';
@@ -24,6 +26,8 @@ export default function App() {
 
             {/* Personel / Yönetici ortak giriş */}
             <Route path="/login" element={<Login />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
             {/* KVKK aydınlatma metni (taslak) */}
             <Route path="/kvkk" element={<KvkkPage />} />
