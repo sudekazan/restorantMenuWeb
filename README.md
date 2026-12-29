@@ -30,9 +30,9 @@ Kasada alınan ödemede "kalan borç yetiyor mu" kontrolü ile ödenen tutarı a
 Ödeme önce "iade sürüyor" durumuna alınır, böylece aynı anda ikinci iade başlayamaz. Sunucu bu sırada çökerse iyzico'nun parayı iade edip etmediği bilinemez. Bu yüzden 10 dakikadan uzun süren iade otomatik olarak yeniden denenmez, yalnızca işaretlenir ve yönetici elle kontrol eder. Sebep: çift iade, geciken iadeden daha kötüdür.
 
 **3. Restoranların verisi nasıl ayrılıyor?**
-Bütün restoranlar aynı veritabanındadır. Personel isteklerinde restoran kimliği istemciden alınmaz; sunucu onu giriş yapan kullanıcının kaydından okur ve sorguları onunla süzer. Canlı bildirimler de restorana özel Socket.IO odalarına gider. Bedeli: her yeni sorguda bu süzgeci unutmamak gerekir.
+Bütün restoranlar aynı veritabanındadır. Personel isteklerinde restoran kimliği istemciden alınmaz; sunucu onu giriş yapan kullanıcının kaydından okur ve sorguları onunla süzer. Canlı bildirimler de restorana özel Socket.IO odalarına gider. Bedeli: her yeni sorguda bu süzgeci unutmamak gerekir. Bu yüzden bir test, yönetici ve personel uçlarının tamamını başka restoranın kayıt kimliğiyle dener; denenmeyen yeni bir uç eklenirse başarısız olur.
 
-Kod: [`payment.service.js`](backend/src/services/payment.service.js), [`auth.js`](backend/src/middlewares/auth.js), [`emitter.js`](backend/src/sockets/emitter.js)
+Kod: [`payment.service.js`](backend/src/services/payment.service.js), [`auth.js`](backend/src/middlewares/auth.js), [`emitter.js`](backend/src/sockets/emitter.js), [`tenant.isolation.test.js`](backend/test/tenant.isolation.test.js)
 
 ## Kurulum
 
@@ -63,7 +63,7 @@ Personel girişi <http://localhost:5173/login> adresindedir. Müşteri menüsü 
 
 | Ne | Komut |
 |---|---|
-| 112 backend testi, gerçek MongoDB'de | `npm --prefix backend test` |
+| 166 backend testi, gerçek MongoDB'de | `npm --prefix backend test` |
 | 10 uçtan uca test (Playwright, Chromium; ikisi telefon görünümünde de çalışır) | `npm ci --prefix e2e`, `npm --prefix e2e run install-browsers`, `npm --prefix e2e test` |
 
 Testler adı `_test` ile biten ayrı veritabanlarını kullanır. CI her push'ta lint, backend testleri, frontend derlemesi ve uçtan uca testleri çalıştırır.
@@ -73,7 +73,6 @@ Testler adı `_test` ile biten ayrı veritabanlarını kullanır. CI her push'ta
 - Gerçek müşteriyle ve canlı iyzico hesabıyla kullanılmadı.
 - Yük testi yapılmadı; kaç masayı kaldırdığı ölçülmedi.
 - Tek backend süreci için tasarlandı: canlı bildirim odaları ve istek sınırları süreç belleğinde tutulur.
-- Restoranlar arası erişim testleri henüz bütün uçları kapsamıyor.
 - Arayüz yalnızca Türkçe. KVKK metni taslaktır, hukukçu onayından geçmedi.
 
 ## Yapay zekâ kullanımı
