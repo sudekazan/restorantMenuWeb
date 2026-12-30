@@ -63,15 +63,26 @@ Personel girişi <http://localhost:5173/login> adresindedir. Müşteri menüsü 
 
 | Ne | Komut |
 |---|---|
-| 166 backend testi, gerçek MongoDB'de | `npm --prefix backend test` |
+| 167 backend testi, gerçek MongoDB'de | `npm --prefix backend test` |
 | 10 uçtan uca test (Playwright, Chromium; ikisi telefon görünümünde de çalışır) | `npm ci --prefix e2e`, `npm --prefix e2e run install-browsers`, `npm --prefix e2e test` |
 
 Testler adı `_test` ile biten ayrı veritabanlarını kullanır. CI her push'ta lint, backend testleri, frontend derlemesi ve uçtan uca testleri çalıştırır.
 
+## Yük testi
+
+k6 ile 50 masa aynı anda menüyü açıp sipariş verir, iki mutfak ekranı siparişleri ilerletir; veritabanında 100.000 eski sipariş vardır. En yavaş sorgu mutfak listesiydi: ekranda görünmeyen alanları da taşıyordu. Yalnız kartta görünenler istenince:
+
+| p95 (isteklerin %95'i bundan hızlı) | Önce | Sonra |
+|---|---|---|
+| Mutfak listesi | 33,3 ms | 22,3 ms |
+| Bütün istekler | 13,0 ms | 13,0 ms |
+
+Değerler, dönüşümlü üçer ölçümün ortancasıdır (30 Aralık 2026; GitHub Actions, 4 çekirdek AMD EPYC 9V74, 15 GB bellek, Node 24, MongoDB 8). Mutfak listesi ölçüm başına yalnız 44 kez istendi. Senaryo ve komutlar: [`yuk-testi/`](yuk-testi/README.md).
+
 ## Bilinen sınırlar
 
 - Gerçek müşteriyle ve canlı iyzico hesabıyla kullanılmadı.
-- Yük testi yapılmadı; kaç masayı kaldırdığı ölçülmedi.
+- Yük testi 50 masayla sınırlı; en fazla kaç masayı kaldırdığı ölçülmedi.
 - Tek backend süreci için tasarlandı: canlı bildirim odaları ve istek sınırları süreç belleğinde tutulur.
 - Arayüz yalnızca Türkçe. KVKK metni taslaktır, hukukçu onayından geçmedi.
 

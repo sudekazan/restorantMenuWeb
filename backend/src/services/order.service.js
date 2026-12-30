@@ -185,6 +185,13 @@ export async function updateOrderStatus({ orderId, restaurantId, status, kanbanP
   return updated;
 }
 
+// Sipariş kartında görünen alanlar. Liste sık istendiği için geri kalanı (durum geçmişi, ara toplam...) taşınmaz;
+// siparişin tamamı GET /staff/orders/:id ile gelir.
+const KANBAN_FIELDS = [
+  'orderNumber', 'status', 'kanbanPosition', 'paymentStatus', 'table', 'createdBy', 'source', 'createdAt', 'customerNote', 'totalAmount',
+  'items._id', 'items.name', 'items.quantity', 'items.note', 'items.selectedOptions.groupName', 'items.selectedOptions.choiceName',
+].join(' ');
+
 /** Kanban için varsayılan liste: aktif siparişler + bugün teslim edilenler */
 export async function listOrders({ restaurantId, statuses, date }) {
   const filter = { restaurant: restaurantId };
@@ -204,6 +211,7 @@ export async function listOrders({ restaurantId, statuses, date }) {
   }
 
   return Order.find(filter)
+    .select(KANBAN_FIELDS)
     .sort({ status: 1, kanbanPosition: 1 })
     .populate('table', 'number name area')
     .populate('createdBy', 'name')
