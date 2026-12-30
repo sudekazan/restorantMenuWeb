@@ -23,3 +23,7 @@ k6 run -q yuk-testi/masalar.js
 ```
 
 İlk 10 saniye ısınmadır, sonuca katılmaz. **p95**, isteklerin %95'inin bu süreden kısa sürdüğünü söyler; en yavaş %5 bunun üstündedir. Her ölçümden önce veriyi yeniden kurun; yoksa siparişler birikir ve sonuçlar karşılaştırılamaz.
+
+## Önce / sonra karşılaştırması
+
+`karsilastir.sh`, iki kod sürümünü aynı makinede dönüşümlü üçer kez ölçer. Başka programların çalıştığı bir bilgisayarda aynı kod çok farklı sonuçlar verebildiği için karşılaştırma GitHub Actions'ta yapılır ("Yük testi" iş akışı): bu klasörü değiştiren PR'larda kendiliğinden, Actions sekmesindeki "Run workflow" ile elle çalışır.

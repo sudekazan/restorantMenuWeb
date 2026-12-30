@@ -1,0 +1,54 @@
+# Yük testi: main ile bu dalı aynı makinede dönüşümlü ölçer. Yayın yapmaz.
+# Actions sekmesinden "Run workflow" ile elle de çalıştırılabilir.
+name: Yük testi
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'yuk-testi/**'
+      - '.github/workflows/yuk-testi.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  olcum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mongodb:
+        image: mongo:8
+        ports:
+          - 27017:27017
+    env:
+      K6_VERSION: v2.4.0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: sonra
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: once
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: sonra/.nvmrc
+          cache: npm
+          cache-dependency-path: sonra/backend/package-lock.json
+      - run: npm ci --prefix once/backend
+      - run: npm ci --prefix sonra/backend
+      - name: k6'yı indir ve doğrula
+        run: |
+          base=https://github.com/grafana/k6/releases/download/$K6_VERSION
+          file=k6-$K6_VERSION-linux-amd64.tar.gz
+          curl -sSfL -O "$base/$file" -O "$base/k6-$K6_VERSION-checksums.txt"
+          grep "$file" "k6-$K6_VERSION-checksums.txt" | sha256sum -c -
+          tar xzf "$file" --strip-components=1
+          sudo install k6 /usr/local/bin/k6
+      - name: Makine bilgisi
+        run: |
+          lscpu | grep -E 'Model name|^CPU\(s\)'
+          free -h | head -2
+          node -v
+      - run: sonra/yuk-testi/karsilastir.sh once sonra 3
